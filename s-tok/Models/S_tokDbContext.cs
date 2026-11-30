@@ -19,6 +19,7 @@ namespace s_tok.Models
         public DbSet<Cliente> Clientes { get; set; }
         public DbSet<Fornecedor> Fornecedores { get; set; }
         public DbSet<Loja> Lojas { get; set; }
+        public DbSet<Empresa> Empresas { get; set; }
 
         // Produtos e estoque
         public DbSet<Categoria> Categorias { get; set; }
@@ -107,8 +108,17 @@ namespace s_tok.Models
 
             b.Entity<Loja>(e =>
             {
-                e.Property(x => x.Nome).IsRequired().HasMaxLength(100);
-                e.HasIndex(x => x.Nome).IsUnique();
+                e.Property(x => x.Nome)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                e.HasIndex(x => x.Nome)
+                    .IsUnique();
+
+                e.HasOne(x => x.Empresa)
+                    .WithMany(x => x.Lojas)
+                    .HasForeignKey(x => x.EmpresaId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             // ---------- Produtos e estoque ----------
@@ -203,6 +213,36 @@ namespace s_tok.Models
                 e.HasOne(x => x.Pessoa).WithOne(p => p.Usuario).HasForeignKey<Usuario>(x => x.PessoaId);
                 e.HasIndex(x => x.PessoaId).IsUnique();
                 e.HasIndex(x => x.IdentityUserId).IsUnique();
+            });
+
+            // ---------- Empresas ----------
+            b.Entity<Empresa>(e =>
+            {
+                e.ToTable("Empresas");
+
+                e.Property(x => x.NomeFantasia)
+                    .HasMaxLength(150);
+
+                e.Property(x => x.InscricaoEstadual)
+                    .HasMaxLength(30);
+
+                e.Property(x => x.InscricaoMunicipal)
+                    .HasMaxLength(30);
+
+                // Uma Pessoa pode representar uma única Empresa.
+                e.HasOne(x => x.Pessoa)
+                    .WithOne(p => p.Empresa)
+                    .HasForeignKey<Empresa>(x => x.PessoaId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasIndex(x => x.PessoaId)
+                    .IsUnique();
+
+                // Relacionamento matriz e filiais.
+                e.HasOne(x => x.EmpresaMatriz)
+                    .WithMany(x => x.Filiais)
+                    .HasForeignKey(x => x.EmpresaMatrizId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

@@ -1,0 +1,43 @@
+﻿@page "{id:int?}"
+@model s_tok.Pages.Loja.RegistroModel
+
+@{
+    Layout = "_Registro";
+
+    var alteracao = Model.Input.Id > 0;
+
+    ViewData["Title"] = alteracao ? "Alterar loja" : "Nova loja";
+    ViewData["Descricao"] = "Cadastre uma unidade operacional vinculada a uma empresa.";
+    ViewData["PaginaVoltar"] = "/Loja/Index";
+    ViewData["PainelTitulo"] = "Dados da loja";
+    ViewData["PainelSubtitulo"] = "Identificação e empresa responsável";
+    ViewData["TextoSalvar"] = alteracao ? "Salvar alterações" : "Cadastrar loja";
+}
+
+<input asp-for="Input.Id" type="hidden" />
+
+<div class="row g-3">
+    <div class="col-12">
+        <label asp-for="Input.Nome" class="form-label"></label>
+        <input asp-for="Input.Nome" class="form-control"
+               placeholder="Nome da loja" />
+        <span asp-validation-for="Input.Nome" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Input.EmpresaId" class="form-label"></label>
+        <select asp-for="Input.EmpresaId"
+                asp-items="Model.Empresas"
+                class="form-select">
+            <option value="">Selecione a empresa responsável</option>
+        </select>
+        <span asp-validation-for="Input.EmpresaId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <div class="form-check form-switch">
+            <input asp-for="Input.Ativa" class="form-check-input" />
+            <label asp-for="Input.Ativa" class="form-check-label"></label>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,27 @@
+﻿@page "{id:int}"
+@model s_tok.Pages.Empresa.DetalhesModel
+
+@{
+    ViewData["Title"] = "Detalhes da empresa";
+}
+
+<partial name="_Detail"
+         model="@(new s_tok.Pages.Shared.ResumoDetalhesModel
+         {
+             Titulo = Model.Empresa.Pessoa.Nome,
+             Descricao = "Informações cadastrais da empresa.",
+             Id = Model.Empresa.Id.ToString(),
+             PaginaVoltar = "/Empresa/Index",
+             PaginaAlterar = "/Empresa/Registro",
+             Campos = new List<s_tok.Pages.Shared.CampoDetalheModel> {
+                 new() { Rotulo = "Razão social", Valor = Model.Empresa.Pessoa.Nome },
+                 new() { Rotulo = "Nome fantasia", Valor = Model.Empresa.NomeFantasia ?? "—" },
+                 new() { Rotulo = "CNPJ", Valor = Model.Empresa.Pessoa.Documento?.Numero ?? "—" },
+                 new() { Rotulo = "Inscrição estadual", Valor = Model.Empresa.InscricaoEstadual ?? "—" },
+                 new() { Rotulo = "Inscrição municipal", Valor = Model.Empresa.InscricaoMunicipal ?? "—" },
+                 new() { Rotulo = "Tipo", Valor = Model.Empresa.EhMatriz ? "Matriz" : "Filial" },
+                 new() { Rotulo = "Matriz", Valor = Model.Empresa.EmpresaMatriz?.Pessoa.Nome ?? "—" },
+                 new() { Rotulo = "Lojas vinculadas", Valor = Model.Empresa.Lojas.Count.ToString() },
+                 new() { Rotulo = "Ativa", Valor = Model.Empresa.Ativa ? "Sim" : "Não" }
+             }
+         })" />

@@ -414,6 +414,46 @@ namespace s_tok.Migrations
                     b.ToTable("Documentos");
                 });
 
+            modelBuilder.Entity("s_tok.Models.Empresa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("EmpresaMatrizId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("InscricaoEstadual")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InscricaoMunicipal")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NomeFantasia")
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PessoaId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaMatrizId");
+
+                    b.HasIndex("PessoaId")
+                        .IsUnique();
+
+                    b.ToTable("Empresas", (string)null);
+                });
+
             modelBuilder.Entity("s_tok.Models.Endereco", b =>
                 {
                     b.Property<int>("Id")
@@ -612,12 +652,17 @@ namespace s_tok.Migrations
                     b.Property<bool>("Ativa")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("EmpresaId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId");
 
                     b.HasIndex("Nome")
                         .IsUnique();
@@ -1119,6 +1164,24 @@ namespace s_tok.Migrations
                     b.Navigation("Pessoa");
                 });
 
+            modelBuilder.Entity("s_tok.Models.Empresa", b =>
+                {
+                    b.HasOne("s_tok.Models.Empresa", "EmpresaMatriz")
+                        .WithMany("Filiais")
+                        .HasForeignKey("EmpresaMatrizId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("s_tok.Models.Pessoa", "Pessoa")
+                        .WithOne("Empresa")
+                        .HasForeignKey("s_tok.Models.Empresa", "PessoaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EmpresaMatriz");
+
+                    b.Navigation("Pessoa");
+                });
+
             modelBuilder.Entity("s_tok.Models.Endereco", b =>
                 {
                     b.HasOne("s_tok.Models.Pessoa", "Pessoa")
@@ -1133,7 +1196,7 @@ namespace s_tok.Migrations
             modelBuilder.Entity("s_tok.Models.Equipe", b =>
                 {
                     b.HasOne("s_tok.Models.Loja", "Loja")
-                        .WithMany()
+                        .WithMany("Equipes")
                         .HasForeignKey("LojaId");
 
                     b.HasOne("s_tok.Models.Pessoa", "Pessoa")
@@ -1210,6 +1273,15 @@ namespace s_tok.Migrations
                     b.Navigation("PlanoConta");
 
                     b.Navigation("Venda");
+                });
+
+            modelBuilder.Entity("s_tok.Models.Loja", b =>
+                {
+                    b.HasOne("s_tok.Models.Empresa", "Empresa")
+                        .WithMany("Lojas")
+                        .HasForeignKey("EmpresaId");
+
+                    b.Navigation("Empresa");
                 });
 
             modelBuilder.Entity("s_tok.Models.MovimentacaoEstoque", b =>
@@ -1373,6 +1445,18 @@ namespace s_tok.Migrations
                     b.Navigation("Itens");
                 });
 
+            modelBuilder.Entity("s_tok.Models.Empresa", b =>
+                {
+                    b.Navigation("Filiais");
+
+                    b.Navigation("Lojas");
+                });
+
+            modelBuilder.Entity("s_tok.Models.Loja", b =>
+                {
+                    b.Navigation("Equipes");
+                });
+
             modelBuilder.Entity("s_tok.Models.Pessoa", b =>
                 {
                     b.Navigation("Cliente");
@@ -1380,6 +1464,8 @@ namespace s_tok.Migrations
                     b.Navigation("Contatos");
 
                     b.Navigation("Documento");
+
+                    b.Navigation("Empresa");
 
                     b.Navigation("Enderecos");
 

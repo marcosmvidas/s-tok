@@ -7,7 +7,7 @@ namespace s_tok.Models
         public int LojaId { get; set; }
         public Loja Loja { get; set; } = null!;
         public int EquipeId { get; set; }
-        public Equipe Equipe { get; set; } = null!;
+        public Equipe? Equipe { get; set; } = null!;
 
         public DateTime AbertoEm { get; set; } = DateTime.UtcNow;
         public decimal ValorAbertura { get; set; }

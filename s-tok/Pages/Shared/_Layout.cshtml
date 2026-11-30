@@ -101,26 +101,38 @@
                         <span class="submenu-arrow">⌄</span>
                     </button>
 
-                    <div class="collapse submenu"
-                         id="menuComercial"
-                         data-bs-parent="#sidebarNavGroups">
 
-                        <span class="submenu-item is-disabled">
-                            Orçamentos <small>Em breve</small>
-                        </span>
-                        <span class="submenu-item is-disabled">
-                            Pedidos <small>Em breve</small>
-                        </span>
-                        <span class="submenu-item is-disabled">
-                            Vendas <small>Em breve</small>
-                        </span>
-                        <span class="submenu-item is-disabled">
-                            Devoluções <small>Em breve</small>
-                        </span>
-                        <span class="submenu-item is-disabled">
-                            Comissões <small>Em breve</small>
-                        </span>
-                    </div>
+<div class="collapse submenu"
+     id="menuComercial"
+     data-bs-parent="#sidebarNavGroups">
+
+    <a class="submenu-item nav-link-page"
+       asp-page="/Vendas/PDV/Index">
+        PDV
+    </a>
+
+    <span class="submenu-item is-disabled">
+        Orçamentos <small>Em breve</small>
+    </span>
+
+    <a class="submenu-item nav-link-page"
+       asp-page="/Vendas/Pedido/Index">
+        Pedidos
+    </a>
+
+    <span class="submenu-item is-disabled">
+        Vendas <small>Em breve</small>
+    </span>
+
+    <span class="submenu-item is-disabled">
+        Devoluções <small>Em breve</small>
+    </span>
+
+    <span class="submenu-item is-disabled">
+        Comissões <small>Em breve</small>
+    </span>
+
+</div>
 
                     <!-- COMPRAS -->
                     <button class="nav-item nav-item-toggle collapsed"

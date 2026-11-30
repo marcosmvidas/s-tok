@@ -1,0 +1,29 @@
+﻿@page
+@model s_tok.Pages.Empresa.IndexModel
+
+@{
+    ViewData["Title"] = "Empresas";
+}
+
+<partial name="_IndexCadastro"
+         model="@(new s_tok.Pages.Shared.GridListagemModel {
+             Titulo = "Empresas",
+             Descricao = "Gerencie as empresas, matrizes e filiais do grupo empresarial.",
+             MensagemVazia = "Nenhuma empresa cadastrada.",
+             PaginaNovo = "/Empresa/Registro",
+             TextoBotaoNovo = "Nova empresa",
+             PropriedadeId = "Id",
+             PropriedadeNome = "RazaoSocial",
+             PaginaDetalhes = "/Empresa/Detalhes",
+             PaginaAlterar = "/Empresa/Registro",
+             PaginaExcluir = "/Empresa/Excluir",
+             Colunas = new List<s_tok.Pages.Shared.GridColunaModel> {
+                 new() { Titulo = "RAZÃO SOCIAL", Propriedade = "RazaoSocial" },
+                 new() { Titulo = "NOME FANTASIA", Propriedade = "NomeFantasia" },
+                 new() { Titulo = "CNPJ", Propriedade = "Cnpj" },
+                 new() { Titulo = "TIPO", Propriedade = "Tipo" },
+                 new() { Titulo = "MATRIZ", Propriedade = "Matriz" },
+                 new() { Titulo = "ATIVA", Propriedade = "Ativa" }
+             },
+             Itens = Model.Empresas.Cast<object>().ToList()
+         })" />

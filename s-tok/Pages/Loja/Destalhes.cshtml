@@ -1,0 +1,23 @@
+﻿@page "{id:int}"
+@model s_tok.Pages.Loja.DetalhesModel
+
+@{
+    ViewData["Title"] = "Detalhes da loja";
+}
+
+<partial name="_Detail"
+    model="@(new s_tok.Pages.Shared.ResumoDetalhesModel
+    {
+        Titulo = Model.Loja.Nome,
+        Descricao = "Informações da unidade operacional.",
+        Id = Model.Loja.Id.ToString(),
+        PaginaVoltar = "/Loja/Index",
+        PaginaAlterar = "/Loja/Registro",
+        Campos = new List<s_tok.Pages.Shared.CampoDetalheModel> {
+            new() { Rotulo = "Nome", Valor = Model.Loja.Nome },
+            new() { Rotulo = "Empresa responsável", Valor = Model.Loja.Empresa?.Pessoa.Nome ?? "Não vinculada" },
+            new() { Rotulo = "Equipe vinculada", Valor = Model.Loja.Equipes.Count.ToString() },
+            new() { Rotulo = "Ativa", Valor = Model.Loja.Ativa ? "Sim" : "Não" }
+        }
+    })" 
+/>

@@ -1,0 +1,25 @@
+﻿@page
+@model s_tok.Pages.Compras.IndexModel
+
+@{
+    ViewData["Title"] = "Compras";
+}
+
+<partial name="_IndexCadastro"
+         model="@(new s_tok.Pages.Shared.GridListagemModel
+         {
+             Titulo = "Compras",
+             Descricao = "Consulte as compras registradas e acompanhe seus recebimentos.",
+             MensagemVazia = "Nenhuma compra registrada.",
+             PropriedadeId = "Id",
+             PropriedadeNome = "Fornecedor",
+             Colunas = new List<s_tok.Pages.Shared.GridColunaModel> {
+                 new() { Titulo = "FORNECEDOR", Propriedade = "Fornecedor", ClasseCss = "product-name" },
+                 new() { Titulo = "LOJA", Propriedade = "Loja" },
+                 new() { Titulo = "DATA", Propriedade = "DataCompra" },
+                 new() { Titulo = "NOTA FISCAL", Propriedade = "NumeroNota" },
+                 new() { Titulo = "TOTAL", Propriedade = "Total", Formato = "moeda" },
+                 new() { Titulo = "STATUS", Propriedade = "Status" }
+             },
+             Itens = Model.Compras.Cast<object>().ToList()
+         })" />

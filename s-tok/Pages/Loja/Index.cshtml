@@ -1,0 +1,28 @@
+﻿@page
+@model s_tok.Pages.Loja.IndexModel
+
+@{
+    ViewData["Title"] = "Lojas";
+}
+
+<partial name="_IndexCadastro"
+    model="@(new s_tok.Pages.Shared.GridListagemModel
+    {
+        Titulo = "Lojas",
+        Descricao = "Gerencie as unidades operacionais das empresas.",
+        MensagemVazia = "Nenhuma loja cadastrada.",
+        PaginaNovo = "/Loja/Registro",
+        TextoBotaoNovo = "Nova loja",
+        PropriedadeId = "Id",
+        PropriedadeNome = "Nome",
+        PaginaDetalhes = "/Loja/Detalhes",
+        PaginaAlterar = "/Loja/Registro",
+        PaginaExcluir = "/Loja/Excluir",
+        Colunas = new List<s_tok.Pages.Shared.GridColunaModel> {
+            new() { Titulo = "LOJA", Propriedade = "Nome" },
+            new() { Titulo = "EMPRESA", Propriedade = "Empresa" },
+            new() { Titulo = "ATIVA", Propriedade = "Ativa" }
+        },
+        Itens = Model.Lojas.Cast<object>().ToList()
+    })" 
+/>

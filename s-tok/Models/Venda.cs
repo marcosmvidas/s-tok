@@ -14,7 +14,7 @@ namespace s_tok.Models
         public int? ClienteId { get; set; }
         public Cliente? Cliente { get; set; }
         public int EquipeId { get; set; }                // operador/vendedor
-        public Equipe Equipe { get; set; } = null!;
+        public Equipe? Equipe { get; set; } = null!;
 
         public DateTime DataHora { get; set; } = DateTime.UtcNow;
         public decimal Subtotal { get; set; }

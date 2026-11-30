@@ -13,135 +13,332 @@ namespace s_tok.Pages.Equipe;
 [Authorize(Roles = "SuperAdmin,Admin")]
 public class RegistroModel(
     UserManager<IdentityUser> userManager,
+    RoleManager<IdentityRole> roleManager,
     S_tokDbContext context) : PageModel
 {
     [BindProperty]
     public EntradaRegistro Entrada { get; set; } = new();
 
+    public List<LojaOpcao> LojasDisponiveis { get; private set; } = [];
     public List<string> PerfisDisponiveis { get; private set; } = [];
+
     public DadosComplementaresPessoaModel? DadosComplementares { get; private set; }
 
-    private Task CarregarPerfisAsync()
+    public bool AcessoConfigurado { get; private set; }
+    public string? EmailAcesso { get; private set; }
+    public string? PerfilAcesso { get; private set; }
+
+    private void CarregarPerfis()
     {
         PerfisDisponiveis = User.IsInRole("SuperAdmin")
             ? ["Admin", "Operador"]
             : ["Operador"];
-        return Task.CompletedTask;
+    }
+
+    private async Task CarregarLojasAsync()
+    {
+        LojasDisponiveis = await context.Lojas
+            .AsNoTracking()
+            .Where(loja => loja.Ativa)
+            .OrderBy(loja => loja.Nome)
+            .Select(loja => new LojaOpcao
+            {
+                Id = loja.Id,
+                Nome = loja.Nome
+            })
+            .ToListAsync();
     }
 
     public async Task<IActionResult> OnGetAsync(int? pessoaId)
     {
-        await CarregarPerfisAsync();
+        await CarregarLojasAsync();
+        CarregarPerfis();
 
-        if (pessoaId.HasValue)
-        {
-            var pessoa = await context.Pessoas.AsNoTracking()
-                .Where(p => p.Id == pessoaId.Value && context.Equipe.Any(e => e.PessoaId == p.Id))
-                .Select(p => new { p.Id, p.Nome })
-                .FirstOrDefaultAsync();
+        if (!pessoaId.HasValue)
+            return Page();
 
-            if (pessoa is null)
-                return NotFound();
-
-            DadosComplementares = new DadosComplementaresPessoaModel
+        var pessoa = await context.Pessoas
+            .AsNoTracking()
+            .Where(p => p.Id == pessoaId.Value &&
+                        context.Equipe.Any(e => e.PessoaId == p.Id))
+            .Select(p => new
             {
-                PessoaId = pessoa.Id,
-                NomePessoa = pessoa.Nome,
-                PaginaConcluir = "/Equipe/Index",
-                PossuiDocumento = await context.Documentos.AnyAsync(d => d.PessoaId == pessoa.Id),
-                QuantidadeContatos = await context.Contatos.CountAsync(c => c.PessoaId == pessoa.Id),
-                QuantidadeEnderecos = await context.Enderecos.CountAsync(e => e.PessoaId == pessoa.Id)
-            };
-        }
+                p.Id,
+                p.Nome
+            })
+            .FirstOrDefaultAsync();
+
+        if (pessoa is null)
+            return NotFound();
+
+        DadosComplementares = new DadosComplementaresPessoaModel
+        {
+            PessoaId = pessoa.Id,
+            NomePessoa = pessoa.Nome,
+            PaginaConcluir = "/Equipe/Index",
+            PossuiDocumento = await context.Documentos
+                .AnyAsync(d => d.PessoaId == pessoa.Id),
+            QuantidadeContatos = await context.Contatos
+                .CountAsync(c => c.PessoaId == pessoa.Id),
+            QuantidadeEnderecos = await context.Enderecos
+                .CountAsync(e => e.PessoaId == pessoa.Id)
+        };
+
+        await CarregarAcessoAsync(pessoa.Id);
 
         return Page();
     }
 
+    private async Task CarregarAcessoAsync(int pessoaId)
+    {
+        var identityUserId = await context.Usuarios
+            .AsNoTracking()
+            .Where(u => u.PessoaId == pessoaId)
+            .Select(u => u.IdentityUserId)
+            .FirstOrDefaultAsync();
+
+        if (string.IsNullOrWhiteSpace(identityUserId))
+            return;
+
+        var usuario = await userManager.FindByIdAsync(identityUserId);
+
+        if (usuario is null)
+            return;
+
+        AcessoConfigurado = true;
+        EmailAcesso = usuario.Email;
+
+        var perfis = await userManager.GetRolesAsync(usuario);
+        PerfilAcesso = perfis.Count > 0
+            ? string.Join(", ", perfis)
+            : "Sem perfil";
+    }
+
     public async Task<IActionResult> OnPostAsync()
     {
-        await CarregarPerfisAsync();
+        await CarregarLojasAsync();
 
         if (!ModelState.IsValid)
             return Page();
 
-        if (!PerfisDisponiveis.Contains(Entrada.Perfil))
+        var lojaValida = await context.Lojas
+            .AnyAsync(loja =>
+                loja.Id == Entrada.LojaId &&
+                loja.Ativa);
+
+        if (!lojaValida)
         {
-            ModelState.AddModelError("Entrada.Perfil", "Você não tem permissão para atribuir esse perfil.");
+            ModelState.AddModelError(
+                "Entrada.LojaId",
+                "Selecione uma loja ativa.");
             return Page();
         }
 
-        if (await userManager.FindByEmailAsync(Entrada.Email) is not null)
-        {
-            ModelState.AddModelError("Entrada.Email", "Este e-mail já está cadastrado.");
-            return Page();
-        }
+        var nome = Entrada.NomeCompleto.Trim();
 
-        var usuarioIdentity = new IdentityUser
-        {
-            UserName = Entrada.Username,
-            Email = Entrada.Email,
-            EmailConfirmed = false
-        };
+        await using var transacao =
+            await context.Database.BeginTransactionAsync();
 
-        await using var transacao = await context.Database.BeginTransactionAsync();
         try
         {
-            var resultado = await userManager.CreateAsync(usuarioIdentity, Entrada.Senha);
-            if (!resultado.Succeeded)
-            {
-                await transacao.RollbackAsync();
-                foreach (var erro in resultado.Errors)
-                    ModelState.AddModelError(string.Empty, erro.Description);
-                return Page();
-            }
-
             var pessoa = new s_tok.Models.Pessoa
             {
-                Nome = Entrada.NomeCompleto.Trim(),
+                Nome = nome,
                 CriadoEm = DateTime.UtcNow
             };
 
             context.Pessoas.Add(pessoa);
-            context.Usuarios.Add(new s_tok.Models.Usuario
-            {
-                NomeCompleto = Entrada.NomeCompleto.Trim(),
-                IdentityUserId = usuarioIdentity.Id,
-                Pessoa = pessoa
-            });
+
             context.Equipe.Add(new s_tok.Models.Equipe
             {
                 Pessoa = pessoa,
+                LojaId = Entrada.LojaId,
                 Ativo = true
             });
 
-            var resultadoPerfil = await userManager.AddToRoleAsync(usuarioIdentity, Entrada.Perfil);
+            await context.SaveChangesAsync();
+            await transacao.CommitAsync();
+
+            TempData["Sucesso"] =
+                "Membro da equipe cadastrado. Agora você pode incluir os dados complementares e configurar o acesso.";
+
+            return RedirectToPage(
+                "/Equipe/Registro",
+                new { pessoaId = pessoa.Id });
+        }
+        catch (DbUpdateException)
+        {
+            await transacao.RollbackAsync();
+
+            ModelState.AddModelError(
+                string.Empty,
+                "Não foi possível salvar o cadastro. Verifique os dados e tente novamente.");
+
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostAcessoAsync(
+        [FromForm] AcessoInput input)
+    {
+        CarregarPerfis();
+
+        if (!TryValidateModel(input))
+            return ErrosValidacao();
+
+        if (!PerfisDisponiveis.Contains(input.Perfil))
+        {
+            ModelState.AddModelError(
+                nameof(input.Perfil),
+                "Você não tem permissão para atribuir esse perfil.");
+
+            return ErrosValidacao();
+        }
+
+        var pessoa = await context.Pessoas
+            .AsNoTracking()
+            .Where(p => p.Id == input.PessoaId &&
+                        context.Equipe.Any(e => e.PessoaId == p.Id))
+            .Select(p => new
+            {
+                p.Id,
+                p.Nome
+            })
+            .FirstOrDefaultAsync();
+
+        if (pessoa is null)
+        {
+            ModelState.AddModelError(
+                nameof(input.PessoaId),
+                "O membro da equipe não foi encontrado.");
+
+            return ErrosValidacao();
+        }
+
+        var acessoExistente = await context.Usuarios
+            .AnyAsync(u => u.PessoaId == input.PessoaId);
+
+        if (acessoExistente)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Esta pessoa já possui um acesso cadastrado.");
+
+            return ErrosValidacao();
+        }
+
+        input.Email = input.Email.Trim();
+        input.Username = input.Username.Trim();
+
+        if (await userManager.FindByEmailAsync(input.Email) is not null)
+        {
+            ModelState.AddModelError(
+                nameof(input.Email),
+                "Este e-mail já está em uso.");
+
+            return ErrosValidacao();
+        }
+
+        if (await userManager.FindByNameAsync(input.Username) is not null)
+        {
+            ModelState.AddModelError(
+                nameof(input.Username),
+                "Este nome de usuário já está em uso.");
+
+            return ErrosValidacao();
+        }
+
+        if (!await roleManager.RoleExistsAsync(input.Perfil))
+        {
+            ModelState.AddModelError(
+                nameof(input.Perfil),
+                "O perfil selecionado não está cadastrado no sistema.");
+
+            return ErrosValidacao();
+        }
+
+        await using var transacao =
+            await context.Database.BeginTransactionAsync();
+
+        try
+        {
+            var identityUser = new IdentityUser
+            {
+                UserName = input.Username,
+                Email = input.Email,
+                EmailConfirmed = false
+            };
+
+            var resultadoCriacao = await userManager.CreateAsync(
+                identityUser,
+                input.Senha);
+
+            if (!resultadoCriacao.Succeeded)
+            {
+                await transacao.RollbackAsync();
+
+                foreach (var erro in resultadoCriacao.Errors)
+                    ModelState.AddModelError(string.Empty, erro.Description);
+
+                return ErrosValidacao();
+            }
+
+            var resultadoPerfil = await userManager.AddToRoleAsync(
+                identityUser,
+                input.Perfil);
+
             if (!resultadoPerfil.Succeeded)
             {
                 await transacao.RollbackAsync();
 
                 foreach (var erro in resultadoPerfil.Errors)
                     ModelState.AddModelError(string.Empty, erro.Description);
-                return Page();
+
+                return ErrosValidacao();
             }
+
+            context.Usuarios.Add(new Usuario
+            {
+                NomeCompleto = pessoa.Nome,
+                IdentityUserId = identityUser.Id,
+                PessoaId = pessoa.Id
+            });
 
             await context.SaveChangesAsync();
             await transacao.CommitAsync();
 
-            TempData["Sucesso"] = 
-                "Cadastro da equipe salvo. Agora você pode incluir documento, contatos e endereços.";
-            
-            return RedirectToPage(
-                "/Equipe/Registro", 
-                new { pessoaId = pessoa.Id });
+            return new JsonResult(new
+            {
+                sucesso = true,
+                mensagem = "Acesso cadastrado com sucesso."
+            });
         }
-        catch
+        catch (DbUpdateException)
         {
             await transacao.RollbackAsync();
 
-            ModelState.AddModelError(string.Empty,
-                "Não foi possível concluir o cadastro. Verifique os dados e tente novamente.");
-            return Page();
+            return StatusCode(500, new
+            {
+                sucesso = false,
+                mensagem = "Não foi possível salvar o acesso. Verifique se os dados já estão cadastrados."
+            });
         }
+    }
+
+    private IActionResult ErrosValidacao()
+    {
+        return BadRequest(new
+        {
+            sucesso = false,
+            erros = ModelState
+                .Where(x => x.Value?.Errors.Count > 0)
+                .SelectMany(x => x.Value!.Errors.Select(e =>
+                    string.IsNullOrWhiteSpace(e.ErrorMessage)
+                        ? "Confira os dados informados."
+                        : e.ErrorMessage))
+                .Distinct()
+                .ToArray()
+        });
     }
 
     public sealed class EntradaRegistro
@@ -151,33 +348,47 @@ public class RegistroModel(
         [Display(Name = "Nome completo")]
         public string NomeCompleto { get; set; } = string.Empty;
 
+        [Range(1, int.MaxValue,
+            ErrorMessage = "Selecione a loja de atuação.")]
+        [Display(Name = "Loja de atuação")]
+        public int LojaId { get; set; }
+    }
+
+    public sealed class AcessoInput
+    {
+        [Range(1, int.MaxValue)]
+        public int PessoaId { get; set; }
+
         [Required(ErrorMessage = "Informe o e-mail.")]
         [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
-        [Display(Name = "E-mail")]
+        [StringLength(256)]
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Informe o nome de usuário.")]
         [StringLength(50, MinimumLength = 3)]
-        [Display(Name = "Nome de usuário")]
         public string Username { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Informe a senha.")]
         [StringLength(
-            100, 
-            MinimumLength = PasswordPolicy.MinimoSenhaInterna, 
-            ErrorMessage = "A senha deve ter no mínimo {6} caracteres.")]
+            100,
+            MinimumLength = PasswordPolicy.MinimoSenhaInterna,
+            ErrorMessage = "A senha deve ter entre {2} e {1} caracteres.")]
         [DataType(DataType.Password)]
-        [Display(Name = "Senha")]
         public string Senha { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Confirme a senha.")]
-        [Compare(nameof(Senha), ErrorMessage = "As senhas não coincidem.")]
+        [Compare(nameof(Senha),
+            ErrorMessage = "As senhas não coincidem.")]
         [DataType(DataType.Password)]
-        [Display(Name = "Confirmar senha")]
         public string ConfirmarSenha { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Selecione um perfil.")]
-        [Display(Name = "Perfil de acesso")]
         public string Perfil { get; set; } = string.Empty;
+    }
+
+    public sealed class LojaOpcao
+    {
+        public int Id { get; set; }
+        public string Nome { get; set; } = string.Empty;
     }
 }

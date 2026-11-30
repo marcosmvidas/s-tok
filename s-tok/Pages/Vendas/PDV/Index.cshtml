@@ -1,0 +1,642 @@
+﻿@page
+@model s_tok.Pages.Vendas.PDV.IndexModel
+
+@{
+    Layout = "/Pages/Shared/_LayoutPDV.cshtml";
+    ViewData["Title"] = "Frente de caixa";
+}
+
+<div class="pdv-shell">
+
+    <header class="pdv-header">
+        <div class="pdv-brand">
+            <span class="pdv-brand-mark">S</span>
+
+            <div>
+                <strong>S-TOK</strong>
+                <span>FRENTE DE CAIXA</span>
+            </div>
+        </div>
+
+        <div class="pdv-operation">
+            <div class="pdv-operation-item">
+                <span class="pdv-label">LOJA</span>
+                <strong>@Model.LojaNome</strong>
+            </div>
+
+            <div class="pdv-operation-divider"></div>
+
+            <div class="pdv-operation-item">
+                <span class="pdv-label">OPERADOR</span>
+                <strong>@Model.OperadorNome</strong>
+            </div>
+
+            <div class="pdv-operation-divider"></div>
+
+            <div class="pdv-cash-status">
+                <span class="pdv-status-dot @(Model.CaixaAberto ? "is-open" : "is-closed")"></span>
+                <span>@(Model.CaixaAberto ? "Caixa aberto" : "Caixa fechado")</span>
+            </div>
+        </div>
+
+        <div class="pdv-header-actions">
+            <a href="/" class="pdv-header-link">Painel administrativo</a>
+
+            <form method="post" asp-page="/Account/Logout">
+                <button type="submit" class="pdv-exit-button">
+                    Sair
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <main class="pdv-main">
+
+        @if (!Model.ContextoValido || !Model.CaixaAberto)
+        {
+            <section class="pdv-blocking-state">
+                <div class="pdv-blocking-icon">!</div>
+
+                <h1>Operação indisponível</h1>
+
+                <p>@Model.MensagemOperacional</p>
+
+                <a href="/" class="pdv-secondary-button">
+                    Voltar ao painel
+                </a>
+            </section>
+        }
+        else
+        {
+            <div class="pdv-workspace">
+
+                <section class="pdv-sales-area">
+
+                    <div class="pdv-section-heading">
+                        <div>
+                            <span class="pdv-eyebrow">OPERAÇÃO</span>
+                            <h1>Nova venda</h1>
+                            <p>Localize o produto pelo nome, código ou código de barras.</p>
+                        </div>
+
+                        <div class="pdv-sale-indicator">
+                            <span class="pdv-status-dot is-open"></span>
+                            Atendimento em andamento
+                        </div>
+                    </div>
+
+                    <div class="pdv-search-panel">
+                        <label for="produtoBusca">Produto ou código de barras</label>
+
+                        <div class="pdv-search-control">
+                            <span class="pdv-search-icon" aria-hidden="true">⌕</span>
+
+                            <input id="produtoBusca"
+                                   type="search"
+                                   placeholder="Digite o nome, código ou leia o código de barras..."
+                                   autocomplete="off"
+                                   autofocus />
+
+                            <span class="pdv-shortcut">ENTER</span>
+                        </div>
+
+                        <div id="mensagemBusca"
+                             class="pdv-search-message"
+                             role="status"
+                             aria-live="polite">
+                            Digite pelo menos dois caracteres para pesquisar.
+                        </div>
+
+                        <div id="resultadosBusca"
+                             class="pdv-search-results"
+                             aria-live="polite">
+                        </div>
+                    </div>
+
+                    <div class="pdv-cart-heading">
+                        <div>
+                            <h2>Itens da venda</h2>
+                            <span id="quantidadeItens">Nenhum item adicionado</span>
+                        </div>
+
+                        <button type="button"
+                                id="limparCarrinho"
+                                class="pdv-text-button"
+                                disabled>
+                            Limpar itens
+                        </button>
+                    </div>
+
+                    <div class="pdv-cart">
+                        <div class="pdv-cart-header">
+                            <span>PRODUTO</span>
+                            <span>QUANTIDADE</span>
+                            <span>PREÇO</span>
+                            <span>TOTAL</span>
+                            <span></span>
+                        </div>
+
+                        <div id="itensCarrinho" class="pdv-cart-items">
+                            <div class="pdv-empty-cart">
+                                <div class="pdv-empty-cart-icon">▤</div>
+                                <strong>Nenhum produto na venda</strong>
+                                <span>Pesquise um produto para começar o atendimento.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pdv-quick-actions">
+                        <button type="button"
+                                class="pdv-action-button"
+                                id="acaoConsulta">
+                            <span class="pdv-action-icon">⌕</span>
+                            <span>Consultar produto</span>
+                        </button>
+
+                        <button type="button"
+                                class="pdv-action-button"
+                                disabled
+                                title="A função será disponibilizada após a implementação das regras de desconto.">
+                            <span class="pdv-action-icon">%</span>
+                            <span>Desconto</span>
+                        </button>
+
+                        <button type="button"
+                                class="pdv-action-button"
+                                disabled
+                                title="A função depende do módulo de movimentação de caixa.">
+                            <span class="pdv-action-icon">↓</span>
+                            <span>Sangria</span>
+                        </button>
+
+                        <button type="button"
+                                class="pdv-action-button"
+                                disabled
+                                title="A função depende do fluxo de devolução.">
+                            <span class="pdv-action-icon">↶</span>
+                            <span>Devolução</span>
+                        </button>
+
+                        <button type="button"
+                                class="pdv-action-button"
+                                disabled
+                                title="A função depende do fluxo de estorno e auditoria.">
+                            <span class="pdv-action-icon">↩</span>
+                            <span>Estorno</span>
+                        </button>
+                    </div>
+
+                </section>
+
+                <aside class="pdv-summary">
+
+                    <div class="pdv-summary-header">
+                        <div>
+                            <span class="pdv-eyebrow">RESUMO</span>
+                            <h2>Venda atual</h2>
+                        </div>
+
+                        <span class="pdv-summary-tag">NOVA</span>
+                    </div>
+
+                    <div class="pdv-summary-content">
+
+                        <div class="pdv-summary-line">
+                            <span>Itens</span>
+                            <strong id="resumoQuantidade">0</strong>
+                        </div>
+
+                        <div class="pdv-summary-line">
+                            <span>Subtotal</span>
+                            <strong id="resumoSubtotal">R$ 0,00</strong>
+                        </div>
+
+                        <div class="pdv-summary-line">
+                            <span>Descontos</span>
+                            <strong id="resumoDesconto">R$ 0,00</strong>
+                        </div>
+
+                        <div class="pdv-summary-total">
+                            <span>TOTAL A PAGAR</span>
+                            <strong id="resumoTotal">R$ 0,00</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="pdv-payment-area">
+                        <span class="pdv-label">FINALIZAÇÃO</span>
+
+                        <button type="button"
+                                class="pdv-finish-button"
+                                disabled
+                                title="A finalização será habilitada após a implementação da transação de venda e pagamento.">
+                            Finalizar venda
+                            <span>→</span>
+                        </button>
+
+                        <p>
+                            A gravação da venda, baixa de estoque e registro do pagamento
+                            serão habilitados na etapa transacional do PDV.
+                        </p>
+                    </div>
+
+                    <div class="pdv-summary-footer">
+                        <span>Atendimento seguro</span>
+                        <span>·</span>
+                        <span>S-TOK</span>
+                    </div>
+
+                </aside>
+
+            </div>
+        }
+
+    </main>
+
+    <footer class="pdv-footer">
+        <span>S-TOK · Gestão inteligente</span>
+        <span>Frente de caixa</span>
+    </footer>
+
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            "use strict";
+
+            const busca = document.getElementById("produtoBusca");
+
+            if (!busca) {
+                return;
+            }
+
+            const resultados = document.getElementById("resultadosBusca");
+            const mensagemBusca = document.getElementById("mensagemBusca");
+            const itensCarrinho = document.getElementById("itensCarrinho");
+            const quantidadeItens = document.getElementById("quantidadeItens");
+            const limparCarrinho = document.getElementById("limparCarrinho");
+
+            const resumoQuantidade = document.getElementById("resumoQuantidade");
+            const resumoSubtotal = document.getElementById("resumoSubtotal");
+            const resumoDesconto = document.getElementById("resumoDesconto");
+            const resumoTotal = document.getElementById("resumoTotal");
+
+            const urlBusca = '@Url.Page("/Vendas/PDV/Index", "Buscar")';
+
+            const carrinho = [];
+
+            const moeda = valor => valor.toLocaleString("pt-BR", {
+                style: "currency",
+                currency: "BRL"
+            });
+
+            const numero = valor => Number(valor).toLocaleString("pt-BR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            function mostrarMensagem(texto) {
+                mensagemBusca.textContent = texto;
+            }
+
+            function limparResultados() {
+                resultados.replaceChildren();
+            }
+
+            function criarElemento(tag, classe, texto) {
+                const elemento = document.createElement(tag);
+
+                if (classe) {
+                    elemento.className = classe;
+                }
+
+                if (texto !== undefined) {
+                    elemento.textContent = texto;
+                }
+
+                return elemento;
+            }
+
+            function renderizarResultados(produtos) {
+                limparResultados();
+
+                if (!produtos.length) {
+                    mostrarMensagem("Nenhum produto encontrado.");
+                    return;
+                }
+
+                mostrarMensagem(`${produtos.length} opção(ões) encontrada(s).`);
+
+                produtos.forEach(produto => {
+                    const linha = criarElemento("div", "pdv-result-item");
+
+                    const identificacao = criarElemento("div", "pdv-result-info");
+                    identificacao.append(
+                        criarElemento("strong", "", produto.nome),
+                        criarElemento(
+                            "span",
+                            "",
+                            `${produto.codigo} · ${produto.descricao}`
+                        )
+                    );
+
+                    const preco = criarElemento(
+                        "strong",
+                        "pdv-result-price",
+                        moeda(produto.preco)
+                    );
+
+                    const estoque = criarElemento(
+                        "span",
+                        "pdv-result-stock",
+                        `Estoque: ${numero(produto.estoqueDisponivel)} ${produto.unidadeBase}`
+                    );
+
+                    const adicionar = criarElemento(
+                        "button",
+                        "pdv-add-button",
+                        "Adicionar"
+                    );
+
+                    adicionar.type = "button";
+                    adicionar.disabled =
+                        Number(produto.estoqueDisponivel) <= 0;
+
+                    adicionar.addEventListener("click", () => {
+                        adicionarAoCarrinho(produto);
+                    });
+
+                    linha.append(identificacao, preco, estoque, adicionar);
+                    resultados.append(linha);
+                });
+            }
+
+            async function pesquisarProduto() {
+                const termo = busca.value.trim();
+
+                limparResultados();
+
+                if (termo.length < 2) {
+                    mostrarMensagem(
+                        "Digite pelo menos dois caracteres para pesquisar."
+                    );
+                    return;
+                }
+
+                mostrarMensagem("Pesquisando produtos...");
+
+                try {
+                    const resposta = await fetch(
+                        `${urlBusca}&termo=${encodeURIComponent(termo)}`,
+                        {
+                            method: "GET",
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        }
+                    );
+
+                    const dados = await resposta.json();
+
+                    if (!resposta.ok || !dados.sucesso) {
+                        mostrarMensagem(
+                            dados.mensagem || "Não foi possível pesquisar os produtos."
+                        );
+                        return;
+                    }
+
+                    const produtos = dados.produtos || [];
+
+                    // Leitura de código de barras: adiciona automaticamente
+                    // somente quando existe uma correspondência exata e única.
+                    const correspondencias = produtos.filter(p =>
+                        p.codigoBarras &&
+                        p.codigoBarras.trim() === termo
+                    );
+
+                    if (correspondencias.length === 1) {
+                        adicionarAoCarrinho(correspondencias[0]);
+                        limparResultados();
+                        mostrarMensagem("Produto adicionado à venda.");
+                        busca.value = "";
+                        busca.focus();
+                        return;
+                    }
+
+                    renderizarResultados(produtos);
+                } catch {
+                    mostrarMensagem(
+                        "Erro de comunicação ao pesquisar produtos."
+                    );
+                }
+            }
+
+            function adicionarAoCarrinho(produto) {
+                const estoque = Number(produto.estoqueDisponivel);
+                const fator = Number(produto.fatorConversao);
+                const preco = Number(produto.preco);
+
+                if (
+                    !Number.isFinite(estoque) ||
+                    !Number.isFinite(fator) ||
+                    !Number.isFinite(preco) ||
+                    fator <= 0 ||
+                    preco < 0
+                ) {
+                    mostrarMensagem("Os dados deste produto são inválidos.");
+                    return;
+                }
+
+                const existente = carrinho.find(item =>
+                    item.produtoId === produto.produtoId &&
+                    item.produtoItemId === produto.produtoItemId
+                );
+
+                const novaQuantidade = existente
+                    ? existente.quantidade + 1
+                    : 1;
+
+                if (novaQuantidade * fator > estoque) {
+                    mostrarMensagem("Estoque disponível insuficiente.");
+                    return;
+                }
+
+                if (existente) {
+                    existente.quantidade = novaQuantidade;
+                } else {
+                    carrinho.push({
+                        produtoId: produto.produtoId,
+                        produtoItemId: produto.produtoItemId,
+                        nome: produto.nome,
+                        descricao: produto.descricao,
+                        unidadeBase: produto.unidadeBase,
+                        fatorConversao: fator,
+                        preco,
+                        estoqueDisponivel: estoque,
+                        quantidade: 1
+                    });
+                }
+
+                renderizarCarrinho();
+            }
+
+            function renderizarCarrinho() {
+                itensCarrinho.replaceChildren();
+
+                if (carrinho.length === 0) {
+                    const vazio = criarElemento("div", "pdv-empty-cart");
+                    vazio.append(
+                        criarElemento("div", "pdv-empty-cart-icon", "▤"),
+                        criarElemento("strong", "", "Nenhum produto na venda"),
+                        criarElemento(
+                            "span",
+                            "",
+                            "Pesquise um produto para começar o atendimento."
+                        )
+                    );
+
+                    itensCarrinho.append(vazio);
+                } else {
+                    carrinho.forEach((item, indice) => {
+                        const linha = criarElemento("div", "pdv-cart-row");
+
+                        const produto = criarElemento("div", "pdv-cart-product");
+                        produto.append(
+                            criarElemento("strong", "", item.nome),
+                            criarElemento("span", "", item.descricao)
+                        );
+
+                        const quantidade = document.createElement("input");
+                        quantidade.type = "number";
+                        quantidade.min = "0.001";
+                        quantidade.step = "0.001";
+                        quantidade.value = item.quantidade;
+                        quantidade.className = "pdv-quantity-input";
+                        quantidade.setAttribute(
+                            "aria-label",
+                            `Quantidade de ${item.nome}`
+                        );
+
+                        quantidade.addEventListener("change", () => {
+                            const nova = Number(quantidade.value);
+
+                            if (
+                                !Number.isFinite(nova) ||
+                                nova <= 0 ||
+                                nova * item.fatorConversao >
+                                    item.estoqueDisponivel
+                            ) {
+                                quantidade.value = item.quantidade;
+                                mostrarMensagem(
+                                    "Quantidade inválida ou superior ao estoque disponível."
+                                );
+                                return;
+                            }
+
+                            item.quantidade = nova;
+                            renderizarCarrinho();
+                        });
+
+                        const preco = criarElemento(
+                            "span",
+                            "pdv-cart-price",
+                            moeda(item.preco)
+                        );
+
+                        const total = criarElemento(
+                            "strong",
+                            "pdv-cart-total",
+                            moeda(item.quantidade * item.preco)
+                        );
+
+                        const remover = criarElemento(
+                            "button",
+                            "pdv-remove-button",
+                            "×"
+                        );
+
+                        remover.type = "button";
+                        remover.setAttribute(
+                            "aria-label",
+                            `Remover ${item.nome}`
+                        );
+
+                        remover.addEventListener("click", () => {
+                            carrinho.splice(indice, 1);
+                            renderizarCarrinho();
+                        });
+
+                        linha.append(
+                            produto,
+                            quantidade,
+                            preco,
+                            total,
+                            remover
+                        );
+
+                        itensCarrinho.append(linha);
+                    });
+                }
+
+                atualizarResumo();
+            }
+
+            function atualizarResumo() {
+                const quantidade = carrinho.reduce(
+                    (total, item) => total + item.quantidade,
+                    0
+                );
+
+                const subtotal = carrinho.reduce(
+                    (total, item) =>
+                        total + item.quantidade * item.preco,
+                    0
+                );
+
+                resumoQuantidade.textContent = numero(quantidade);
+                resumoSubtotal.textContent = moeda(subtotal);
+                resumoDesconto.textContent = moeda(0);
+                resumoTotal.textContent = moeda(subtotal);
+
+                quantidadeItens.textContent = carrinho.length === 1
+                    ? "1 produto"
+                    : `${carrinho.length} produtos`;
+
+                limparCarrinho.disabled = carrinho.length === 0;
+            }
+
+            busca.addEventListener("keydown", event => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    pesquisarProduto();
+                }
+            });
+
+            limparCarrinho.addEventListener("click", () => {
+                carrinho.length = 0;
+                renderizarCarrinho();
+                busca.focus();
+            });
+
+            document
+                .getElementById("acaoConsulta")
+                .addEventListener("click", () => {
+                    busca.focus();
+                });
+
+            document.addEventListener("keydown", event => {
+                if (
+                    event.key === "F2" &&
+                    !event.ctrlKey &&
+                    !event.altKey
+                ) {
+                    event.preventDefault();
+                    busca.focus();
+                }
+            });
+
+            renderizarCarrinho();
+        })();
+    </script>
+}

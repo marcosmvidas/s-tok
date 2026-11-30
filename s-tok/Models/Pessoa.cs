@@ -14,5 +14,6 @@ namespace s_tok.Models
         public Cliente? Cliente { get; set; }
         public Fornecedor? Fornecedor { get; set; }
         public Usuario? Usuario { get; set; }
+        public Empresa? Empresa { get; set; }
     }
 }

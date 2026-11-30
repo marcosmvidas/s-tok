@@ -1,3 +1,4 @@
+﻿
 namespace s_tok.Models
 {
     public class Equipe

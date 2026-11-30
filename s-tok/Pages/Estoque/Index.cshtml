@@ -1,0 +1,25 @@
+﻿@page
+@model s_tok.Pages.Estoque.IndexModel
+
+@{
+    ViewData["Title"] = "Estoque";
+}
+
+<partial name="_IndexCadastro"
+         model="@(new s_tok.Pages.Shared.GridListagemModel
+         {
+             Titulo = "Consulta de estoque",
+             Descricao = "Acompanhe os saldos dos produtos por loja.",
+             MensagemVazia = "Ainda não existem saldos de estoque registrados.",
+             PropriedadeId = "Id",
+             PropriedadeNome = "Produto",
+             Colunas = new List<s_tok.Pages.Shared.GridColunaModel> {
+                 new() { Titulo = "CÓDIGO", Propriedade = "Codigo" },
+                 new() { Titulo = "PRODUTO", Propriedade = "Produto", ClasseCss = "product-name" },
+                 new() { Titulo = "LOJA", Propriedade = "Loja" },
+                 new() { Titulo = "QUANTIDADE", Propriedade = "Quantidade" },
+                 new() { Titulo = "ESTOQUE MÍNIMO", Propriedade = "EstoqueMinimo" },
+                 new() { Titulo = "SITUAÇÃO", Propriedade = "Situacao" }
+             },
+             Itens = Model.Estoques.Cast<object>().ToList()
+         })" />
