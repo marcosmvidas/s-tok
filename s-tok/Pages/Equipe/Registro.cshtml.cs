@@ -166,9 +166,15 @@ public class RegistroModel(
                 "/Equipe/Registro",
                 new { pessoaId = pessoa.Id });
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex)
         {
             await transacao.RollbackAsync();
+
+            Console.WriteLine("=== ERRO AO SALVAR EQUIPE ===");
+            Console.WriteLine(ex.ToString());
+            Console.WriteLine("INNER EXCEPTION:");
+            Console.WriteLine(ex.InnerException?.ToString());
+            Console.WriteLine("=============================");
 
             ModelState.AddModelError(
                 string.Empty,

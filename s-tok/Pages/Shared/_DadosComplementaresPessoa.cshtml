@@ -12,7 +12,10 @@
         {
             <a asp-page="@Model.PaginaConcluir" class="btn btn-outline-secondary btn-sm">Concluir depois</a>
         }
-        @Html.AntiForgeryToken()
+        @if(!Model.SomenteVisualizacao)
+        {
+            @Html.AntiForgeryToken()
+        }
     </div>
 
     <div class="row g-3">

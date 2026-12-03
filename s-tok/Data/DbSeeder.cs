@@ -54,7 +54,7 @@ namespace s_tok.Data
             }
 
             // Garante que os perfis existam.
-            foreach (var perfil in new[] { "SuperAdmin", "Admin" })
+            foreach (var perfil in new[] { "SuperAdmin", "Admin", "Operador" })
             {
                 if (await roles.RoleExistsAsync(perfil))
                     continue;
