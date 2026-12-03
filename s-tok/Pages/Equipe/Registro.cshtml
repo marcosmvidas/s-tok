@@ -173,6 +173,27 @@
                         </div>
 
                         <div class="mb-3">
+                            <label class="form-label">Loja de atuação</label>
+                            <select class="form-select" name="LojaId" required>
+                                <option value="">Selecione a loja de atuação</option>
+                                @foreach (var loja in Model.LojasDisponiveis)
+                                {
+                                    if (Model.LojaEquipeId == loja.Id)
+                                    {
+                                        <option value="@loja.Id" selected>@loja.Nome</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@loja.Id">@loja.Nome</option>
+                                    }
+                                }
+                            </select>
+                            <div class="form-text">
+                                Define a loja em que este membro da equipe poderá atuar.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label">Perfil de acesso</label>
                             <select class="form-select" name="Perfil">
                                 <option value="">Selecione um perfil</option>
