@@ -27,6 +27,7 @@ public class RegistroModel(
     public bool AcessoConfigurado { get; private set; }
     public string? EmailAcesso { get; private set; }
     public string? PerfilAcesso { get; private set; }
+    public int? LojaEquipeId { get; private set; }
 
     private void CarregarPerfis()
     {
@@ -64,7 +65,11 @@ public class RegistroModel(
             .Select(p => new
             {
                 p.Id,
-                p.Nome
+                p.Nome,
+                LojaId = context.Equipe
+                    .Where(e => e.PessoaId == p.Id && e.Ativo)
+                    .Select(e => e.LojaId)
+                    .FirstOrDefault()
             })
             .FirstOrDefaultAsync();
 
@@ -83,6 +88,8 @@ public class RegistroModel(
             QuantidadeEnderecos = await context.Enderecos
                 .CountAsync(e => e.PessoaId == pessoa.Id)
         };
+
+        LojaEquipeId = pessoa.LojaId;
 
         await CarregarAcessoAsync(pessoa.Id);
 
@@ -201,22 +208,31 @@ public class RegistroModel(
             return ErrosValidacao();
         }
 
-        var pessoa = await context.Pessoas
-            .AsNoTracking()
-            .Where(p => p.Id == input.PessoaId &&
-                        context.Equipe.Any(e => e.PessoaId == p.Id))
-            .Select(p => new
-            {
-                p.Id,
-                p.Nome
-            })
-            .FirstOrDefaultAsync();
+        var equipe = await context.Equipe
+            .Include(e => e.Pessoa)
+            .FirstOrDefaultAsync(e =>
+                e.PessoaId == input.PessoaId &&
+                e.Ativo);
 
-        if (pessoa is null)
+        if (equipe is null)
         {
             ModelState.AddModelError(
                 nameof(input.PessoaId),
-                "O membro da equipe não foi encontrado.");
+                "O membro da equipe não foi encontrado ou está inativo.");
+
+            return ErrosValidacao();
+        }
+
+        var lojaValida = await context.Lojas
+            .AnyAsync(loja =>
+                loja.Id == input.LojaId &&
+                loja.Ativa);
+
+        if (!lojaValida)
+        {
+            ModelState.AddModelError(
+                nameof(input.LojaId),
+                "Selecione uma loja ativa.");
 
             return ErrosValidacao();
         }
@@ -303,11 +319,13 @@ public class RegistroModel(
                 return ErrosValidacao();
             }
 
+            equipe.LojaId = input.LojaId;
+
             context.Usuarios.Add(new Usuario
             {
-                NomeCompleto = pessoa.Nome,
+                NomeCompleto = equipe.Pessoa.Nome,
                 IdentityUserId = identityUser.Id,
-                PessoaId = pessoa.Id
+                PessoaId = equipe.PessoaId
             });
 
             await context.SaveChangesAsync();
@@ -364,6 +382,9 @@ public class RegistroModel(
     {
         [Range(1, int.MaxValue)]
         public int PessoaId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione a loja de atuação.")]
+        public int LojaId { get; set; }
 
         [Required(ErrorMessage = "Informe o e-mail.")]
         [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
