@@ -25,7 +25,8 @@ public class IndexModel : PageModel
             .Include(e => e.Produto)
             .Include(e => e.Loja)
             .OrderBy(e => e.Produto.Nome)
-            .ThenBy(e => e.Loja.Nome);
+            .ThenBy(e => e.Loja.Nome)
+            .ThenBy(e => e.Id);
 
         var resultado = await PaginacaoHelper.PaginarAsync(consulta, pagina);
         var cultura = CultureInfo.GetCultureInfo("pt-BR");
