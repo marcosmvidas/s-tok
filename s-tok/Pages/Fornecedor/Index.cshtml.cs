@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
+using s_tok.Pages.Shared;
 
 namespace s_tok.Pages.Fornecedor
 {
@@ -14,29 +15,31 @@ namespace s_tok.Pages.Fornecedor
         }
 
         public List<FornecedorListagemItem> Fornecedores { get; private set; } = [];
+        public PaginacaoModel Paginacao { get; private set; } = new();
 
-        public async Task OnGetAsync()
+        public async Task OnGetAsync(int pagina = 1)
         {
-            var fornecedores = await _context.Fornecedores
+            var consulta = _context.Fornecedores
                 .AsNoTracking()
-                .Include(f => f.Pessoa)
-                    .ThenInclude(p => p.Documento)
-                .Include(f => f.Pessoa)
-                    .ThenInclude(p => p.Contatos)
                 .OrderBy(f => f.Pessoa.Nome)
-                .ToListAsync();
+                .Select(f => new FornecedorListagemItem
+                {
+                    Id = f.Id,
+                    Nome = f.Pessoa.Nome,
+                    Documento = f.Pessoa.Documento != null
+                        ? f.Pessoa.Documento.Numero
+                        : "—",
+                    Contato = f.Pessoa.Contatos
+                        .OrderBy(x => x.Tipo)
+                        .Select(x => x.Valor)
+                        .FirstOrDefault() ?? "—",
+                    Ativo = f.Ativo
+                });
 
-            Fornecedores = fornecedores.Select(f => new FornecedorListagemItem
-            {
-                Id = f.Id,
-                Nome = f.Pessoa.Nome,
-                Documento = f.Pessoa.Documento?.Numero ?? "—",
-                Contato = f.Pessoa.Contatos
-                    .OrderBy(x => x.Tipo)
-                    .Select(x => x.Valor)
-                    .FirstOrDefault() ?? "—",
-                Ativo = f.Ativo
-            }).ToList();
+            var resultado = await PaginacaoHelper.PaginarAsync(consulta, pagina);
+
+            Fornecedores = resultado.Itens.ToList();
+            Paginacao = resultado.Paginacao;
         }
 
         public sealed class FornecedorListagemItem
