@@ -1,8 +1,8 @@
-
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
+using s_tok.Pages.Shared;
 
 namespace s_tok.Pages.Estoque;
 
@@ -16,20 +16,21 @@ public class IndexModel : PageModel
     }
 
     public List<EstoqueListagemItem> Estoques { get; private set; } = [];
+    public PaginacaoModel Paginacao { get; private set; } = new();
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(int pagina = 1)
     {
-        var saldos = await _context.Estoques
+        var consulta = _context.Estoques
             .AsNoTracking()
             .Include(e => e.Produto)
             .Include(e => e.Loja)
             .OrderBy(e => e.Produto.Nome)
-            .ThenBy(e => e.Loja.Nome)
-            .ToListAsync();
+            .ThenBy(e => e.Loja.Nome);
 
+        var resultado = await PaginacaoHelper.PaginarAsync(consulta, pagina);
         var cultura = CultureInfo.GetCultureInfo("pt-BR");
 
-        Estoques = saldos.Select(e => new EstoqueListagemItem
+        Estoques = resultado.Itens.Select(e => new EstoqueListagemItem
         {
             Id = e.Id,
             Codigo = e.Produto.Codigo,
@@ -37,15 +38,13 @@ public class IndexModel : PageModel
             Loja = e.Loja.Nome,
             Quantidade = $"{e.Quantidade.ToString("N3", cultura)} {e.Produto.UnidadeBase}",
             EstoqueMinimo = e.Produto.EstoqueMinimo,
-            Situacao = ObterSituacao(
-                e.Quantidade,
-                e.Produto.EstoqueMinimo)
+            Situacao = ObterSituacao(e.Quantidade, e.Produto.EstoqueMinimo)
         }).ToList();
+
+        Paginacao = resultado.Paginacao;
     }
 
-    private static string ObterSituacao(
-        decimal quantidade,
-        decimal estoqueMinimo)
+    private static string ObterSituacao(decimal quantidade, decimal estoqueMinimo)
     {
         if (quantidade <= 0)
             return "Sem estoque";
