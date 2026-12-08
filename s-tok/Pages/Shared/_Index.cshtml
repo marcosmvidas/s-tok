@@ -14,12 +14,21 @@
 
 @{
     var itens = Model.Itens.ToList();
+    var paginacao = Model.Paginacao;
 
     var temAcoes =
         !string.IsNullOrWhiteSpace(Model.PaginaDetalhes)
         || !string.IsNullOrWhiteSpace(Model.PaginaAlterar)
         || !string.IsNullOrWhiteSpace(Model.PaginaExcluir)
         || !string.IsNullOrWhiteSpace(Model.PaginaAcao);
+
+    var primeiroRegistro = paginacao.TotalRegistros == 0
+        ? 0
+        : ((paginacao.PaginaAtual - 1) * paginacao.TamanhoPagina) + 1;
+
+    var ultimoRegistro = Math.Min(
+        paginacao.PaginaAtual * paginacao.TamanhoPagina,
+        paginacao.TotalRegistros);
 }
 
 <section class="content-panel panel-listagem mb-4">
@@ -56,9 +65,7 @@
 
                     @if (temAcoes)
                     {
-                        <th scope="col" class="col-acoes">
-                            AÇÕES
-                        </th>
+                        <th scope="col" class="col-acoes">AÇÕES</th>
                     }
                 </tr>
             </thead>
@@ -69,12 +76,10 @@
                     <tr>
                         <td colspan="@(Model.Colunas.Count + (temAcoes ? 1 : 0))"
                             class="listagem-vazia">
-
                             <div class="empty-state">
                                 <span class="empty-state-title">
                                     Nenhum registro encontrado
                                 </span>
-
                                 <span class="empty-state-description">
                                     @Model.MensagemVazia
                                 </span>
@@ -90,11 +95,7 @@
                             @foreach (var coluna in Model.Colunas)
                             {
                                 <td class="@coluna.ClasseCss">
-
-                                    @if (string.Equals(
-                                        coluna.Formato,
-                                        "email-confirmado",
-                                        StringComparison.OrdinalIgnoreCase))
+                                    @if (string.Equals(coluna.Formato, "email-confirmado", StringComparison.OrdinalIgnoreCase))
                                     {
                                         var confirmado = string.Equals(
                                             Model.ObterValorFormatado(item, coluna),
@@ -105,10 +106,7 @@
                                             @(confirmado ? "Confirmado" : "Pendente")
                                         </span>
                                     }
-                                    else if (string.Equals(
-                                        coluna.Formato,
-                                        "badge",
-                                        StringComparison.OrdinalIgnoreCase))
+                                    else if (string.Equals(coluna.Formato, "badge", StringComparison.OrdinalIgnoreCase))
                                     {
                                         <span class="stock-badge @coluna.ClasseBadge">
                                             @Model.ObterValorFormatado(item, coluna)
@@ -118,7 +116,6 @@
                                     {
                                         @Model.ObterValorFormatado(item, coluna)
                                     }
-
                                 </td>
                             }
 
@@ -126,27 +123,22 @@
                             {
                                 <td class="col-acoes">
                                     <div class="listagem-acoes">
-
                                         <partial name="_BotoesAcoes"
                                                  model="@(new s_tok.Pages.Shared.AcoesListagemModel
                                                  {
                                                      Id = Model.ObterId(item),
                                                      NomeRegistro = Model.ObterNome(item),
                                                      ParametroRota = Model.ParametroRota,
-
                                                      DetalhesPage = Model.PaginaDetalhes ?? string.Empty,
                                                      AlterarPage = Model.PaginaAlterar ?? string.Empty,
                                                      ExcluirPage = Model.PaginaExcluir ?? string.Empty,
-
                                                      TextoDetalhes = Model.TextoDetalhes,
                                                      TextoAlterar = Model.TextoAlterar,
                                                      TextoExcluir = Model.TextoExcluir,
-
                                                      PaginaAcao = Model.PaginaAcao,
                                                      TextoAcao = Model.TextoAcao,
                                                      ClasseAcao = Model.ClasseAcao
                                                  })" />
-
                                     </div>
                                 </td>
                             }
@@ -156,4 +148,74 @@
             </tbody>
         </table>
     </div>
+
+    @if (paginacao.TotalRegistros > 0)
+    {
+        <footer class="d-flex flex-wrap justify-content-between align-items-center gap-3 px-3 py-3">
+            <small class="text-muted">
+                Exibindo @primeiroRegistro–@ultimoRegistro de @paginacao.TotalRegistros registro(s)
+            </small>
+
+            @if (paginacao.TotalPaginas > 1)
+            {
+                <nav aria-label="Navegação entre páginas">
+                    <ul class="pagination pagination-sm mb-0">
+
+                        <li class="page-item @(paginacao.PaginaAtual <= 1 ? "disabled" : "")">
+                            @if (paginacao.PaginaAtual > 1)
+                            {
+                                var parametrosAnterior = Context.Request.Query.ToDictionary(
+                                    item => item.Key,
+                                    item => (object?)item.Value.ToString());
+                                parametrosAnterior[paginacao.ParametroPagina] = paginacao.PaginaAtual - 1;
+                                <a class="page-link"
+                                   href="@Url.Page(null, null, parametrosAnterior)"
+                                   aria-label="Página anterior">Anterior</a>
+                            }
+                            else
+                            {
+                                <span class="page-link">Anterior</span>
+                            }
+                        </li>
+
+                        @for (var pagina = Math.Max(1, paginacao.PaginaAtual - 2);
+                              pagina <= Math.Min(paginacao.TotalPaginas, paginacao.PaginaAtual + 2);
+                              pagina++)
+                        {
+                            var parametrosPagina = Context.Request.Query.ToDictionary(
+                                item => item.Key,
+                                item => (object?)item.Value.ToString());
+                            parametrosPagina[paginacao.ParametroPagina] = pagina;
+
+                            <li class="page-item @(pagina == paginacao.PaginaAtual ? "active" : "")">
+                                <a class="page-link"
+                                   href="@Url.Page(null, null, parametrosPagina)"
+                                   aria-current="@(pagina == paginacao.PaginaAtual ? "page" : null)">
+                                    @pagina
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(paginacao.PaginaAtual >= paginacao.TotalPaginas ? "disabled" : "")">
+                            @if (paginacao.PaginaAtual < paginacao.TotalPaginas)
+                            {
+                                var parametrosProxima = Context.Request.Query.ToDictionary(
+                                    item => item.Key,
+                                    item => (object?)item.Value.ToString());
+                                parametrosProxima[paginacao.ParametroPagina] = paginacao.PaginaAtual + 1;
+                                <a class="page-link"
+                                   href="@Url.Page(null, null, parametrosProxima)"
+                                   aria-label="Próxima página">Próxima</a>
+                            }
+                            else
+                            {
+                                <span class="page-link">Próxima</span>
+                            }
+                        </li>
+
+                    </ul>
+                </nav>
+            }
+        </footer>
+    }
 </section>
