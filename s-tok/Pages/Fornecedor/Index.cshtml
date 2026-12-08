@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model s_tok.Pages.Fornecedor.IndexModel
 
 @{
@@ -20,5 +20,6 @@
                  new() { Titulo = "CONTATO", Propriedade = "Contato" },
                  new() { Titulo = "ATIVO", Propriedade = "Ativo" }
              },
-             Itens = Model.Fornecedores.Cast<object>().ToList()
+             Itens = Model.Fornecedores.Cast<object>().ToList(),
+             Paginacao = Model.Paginacao
          })" />
