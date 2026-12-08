@@ -1,8 +1,8 @@
-
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
 using s_tok.Models.Enums;
+using s_tok.Pages.Shared;
 
 namespace s_tok.Pages.Compras;
 
@@ -16,18 +16,21 @@ public class IndexModel : PageModel
     }
 
     public List<CompraListagemItem> Compras { get; private set; } = [];
+    public PaginacaoModel Paginacao { get; private set; } = new();
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(int pagina = 1)
     {
-        var compras = await _context.Compras
+        var consulta = _context.Compras
             .AsNoTracking()
             .Include(c => c.Fornecedor)
                 .ThenInclude(f => f.Pessoa)
             .Include(c => c.Loja)
             .OrderByDescending(c => c.DataCompra)
-            .ToListAsync();
+            .ThenByDescending(c => c.Id);
 
-        Compras = compras.Select(c => new CompraListagemItem
+        var resultado = await PaginacaoHelper.PaginarAsync(consulta, pagina);
+
+        Compras = resultado.Itens.Select(c => new CompraListagemItem
         {
             Id = c.Id,
             Fornecedor = c.Fornecedor.Pessoa.Nome,
@@ -39,6 +42,8 @@ public class IndexModel : PageModel
             Total = c.Total,
             Status = ObterStatus(c.Status)
         }).ToList();
+
+        Paginacao = resultado.Paginacao;
     }
 
     private static string ObterStatus(StatusCompra status) =>
