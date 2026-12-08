@@ -80,6 +80,7 @@ public class IndexModel : PageModel
             var item = new UsuarioEquipeItem
             {
                 PessoaId = equipe.PessoaId,
+                IdentityUserId = identityUser?.Id ?? string.Empty,
                 NomeCompleto = equipe.Pessoa.Nome,
                 Loja = equipe.Loja?.Nome ?? "Não vinculada",
                 Email = identityUser?.Email ?? string.Empty,
@@ -96,7 +97,6 @@ public class IndexModel : PageModel
 
             var perfis = await _userManager.GetRolesAsync(identityUser);
 
-            item.Email = identityUser.Email ?? string.Empty;
             item.Perfil = perfis.Count > 0
                 ? string.Join(", ", perfis)
                 : "Sem perfil";
@@ -117,15 +117,20 @@ public class IndexModel : PageModel
 
             ExibirCabecalho = false,
 
-            PropriedadeId = nameof(UsuarioEquipeItem.PessoaId),
+            PropriedadeId = nameof(UsuarioEquipeItem.IdentityUserId),
             PropriedadeNome = nameof(UsuarioEquipeItem.NomeCompleto),
-            ParametroRota = "pessoaId",
+            ParametroRota = "id",
 
             ContadorTexto = $"{UsuariosComAcesso.Count} membro(s)",
             ContadorClasseCss = "ok",
 
-            PaginaDetalhes = "/Equipe/Registro",
+            PaginaDetalhes = "/Equipe/Detalhes",
+            PaginaAlterar = "/Equipe/Alterar",
+            PaginaExcluir = "/Equipe/Excluir",
+
             TextoDetalhes = "Visualizar",
+            TextoAlterar = "Editar",
+            TextoExcluir = "Excluir",
 
             Colunas =
             [
@@ -206,6 +211,7 @@ public class IndexModel : PageModel
     public class UsuarioEquipeItem
     {
         public int PessoaId { get; set; }
+        public string IdentityUserId { get; set; } = string.Empty;
         public string NomeCompleto { get; set; } = string.Empty;
         public string Loja { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
