@@ -22,6 +22,7 @@ namespace s_tok.Pages.Fornecedor
             var consulta = _context.Fornecedores
                 .AsNoTracking()
                 .OrderBy(f => f.Pessoa.Nome)
+                .ThenBy(f => f.Id)
                 .Select(f => new FornecedorListagemItem
                 {
                     Id = f.Id,
