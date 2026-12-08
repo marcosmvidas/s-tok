@@ -1,36 +1,52 @@
 @model s_tok.Pages.Shared.GridListagemModel
 
-<partial name="_CabecalhoPagina"
-         model="@(new s_tok.Pages.Shared.CabecalhoPaginaModel {
-             Titulo = Model.Titulo,
-             Descricao = Model.Descricao,
-             PaginaNovo = Model.PaginaNovo,
-             TextoBotaoNovo = Model.TextoBotaoNovo
-         })" />
+@if (Model.ExibirCabecalho)
+{
+    <partial name="_CabecalhoPagina"
+             model="@(new s_tok.Pages.Shared.CabecalhoPaginaModel
+             {
+                 Titulo = Model.Titulo,
+                 Descricao = Model.Descricao,
+                 PaginaNovo = Model.PaginaNovo,
+                 TextoBotaoNovo = Model.TextoBotaoNovo
+             })" />
+}
 
-<section class="content-panel panel-listagem">
+@{
+    var itens = Model.Itens.ToList();
+
+    var temAcoes =
+        !string.IsNullOrWhiteSpace(Model.PaginaDetalhes)
+        || !string.IsNullOrWhiteSpace(Model.PaginaAlterar)
+        || !string.IsNullOrWhiteSpace(Model.PaginaExcluir)
+        || !string.IsNullOrWhiteSpace(Model.PaginaAcao);
+}
+
+<section class="content-panel panel-listagem mb-4">
+
     <header class="panel-header">
         <div>
             <h2 class="panel-title">@Model.Titulo</h2>
 
             @if (!string.IsNullOrWhiteSpace(Model.Descricao))
             {
-                <div class="panel-subtitle">@Model.Descricao</div>
+                <div class="panel-subtitle">
+                    @Model.Descricao
+                </div>
             }
         </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ContadorTexto))
+        {
+            <span class="stock-badge @Model.ContadorClasseCss">
+                @Model.ContadorTexto
+            </span>
+        }
     </header>
-
-    @{
-        var itens = Model.Itens.ToList();
-
-        var temAcoes =
-            !string.IsNullOrWhiteSpace(Model.PaginaDetalhes)
-            || !string.IsNullOrWhiteSpace(Model.PaginaAlterar)
-            || !string.IsNullOrWhiteSpace(Model.PaginaExcluir);
-    }
 
     <div class="table-responsive listagem-wrapper">
         <table class="table table-stok table-hover align-middle table-listagem">
+
             <thead>
                 <tr>
                     @foreach (var coluna in Model.Colunas)
@@ -53,6 +69,7 @@
                     <tr>
                         <td colspan="@(Model.Colunas.Count + (temAcoes ? 1 : 0))"
                             class="listagem-vazia">
+
                             <div class="empty-state">
                                 <span class="empty-state-title">
                                     Nenhum registro encontrado
@@ -73,6 +90,7 @@
                             @foreach (var coluna in Model.Colunas)
                             {
                                 <td class="@coluna.ClasseCss">
+
                                     @if (string.Equals(
                                         coluna.Formato,
                                         "email-confirmado",
@@ -87,10 +105,20 @@
                                             @(confirmado ? "Confirmado" : "Pendente")
                                         </span>
                                     }
+                                    else if (string.Equals(
+                                        coluna.Formato,
+                                        "badge",
+                                        StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <span class="stock-badge @coluna.ClasseBadge">
+                                            @Model.ObterValorFormatado(item, coluna)
+                                        </span>
+                                    }
                                     else
                                     {
                                         @Model.ObterValorFormatado(item, coluna)
                                     }
+
                                 </td>
                             }
 
@@ -98,14 +126,27 @@
                             {
                                 <td class="col-acoes">
                                     <div class="listagem-acoes">
+
                                         <partial name="_BotoesAcoes"
-                                                 model="@(new s_tok.Pages.Shared.AcoesListagemModel {
+                                                 model="@(new s_tok.Pages.Shared.AcoesListagemModel
+                                                 {
                                                      Id = Model.ObterId(item),
                                                      NomeRegistro = Model.ObterNome(item),
+                                                     ParametroRota = Model.ParametroRota,
+
                                                      DetalhesPage = Model.PaginaDetalhes ?? string.Empty,
                                                      AlterarPage = Model.PaginaAlterar ?? string.Empty,
-                                                     ExcluirPage = Model.PaginaExcluir ?? string.Empty
+                                                     ExcluirPage = Model.PaginaExcluir ?? string.Empty,
+
+                                                     TextoDetalhes = Model.TextoDetalhes,
+                                                     TextoAlterar = Model.TextoAlterar,
+                                                     TextoExcluir = Model.TextoExcluir,
+
+                                                     PaginaAcao = Model.PaginaAcao,
+                                                     TextoAcao = Model.TextoAcao,
+                                                     ClasseAcao = Model.ClasseAcao
                                                  })" />
+
                                     </div>
                                 </td>
                             }

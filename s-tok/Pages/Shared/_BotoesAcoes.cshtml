@@ -1,27 +1,39 @@
 @model s_tok.Pages.Shared.AcoesListagemModel
 
+@{
+    var parametroRota = string.IsNullOrWhiteSpace(Model.ParametroRota) 
+        ? "id" 
+        : Model.ParametroRota;
+    
+    var rota = new Dictionary<string, string>
+    {
+        [parametroRota] = Model.Id
+    };
+}
+
 <div class="d-flex flex-wrap gap-2 acoes-listagem">
+
     @if (!string.IsNullOrWhiteSpace(Model.DetalhesPage))
     {
         <a asp-page="@Model.DetalhesPage"
-           asp-route-id="@Model.Id"
+           asp-all-route-data="@rota"
            class="btn btn-sm btn-outline-secondary"
-           aria-label="Ver detalhes de @Model.NomeRegistro"
-           title="Detalhes">
+           aria-label="@Model.TextoDetalhes de @Model.NomeRegistro"
+           title="@Model.TextoDetalhes">
             <span aria-hidden="true">◉</span>
-            <span>Detalhes</span>
+            <span>@Model.TextoDetalhes</span>
         </a>
     }
 
     @if (!string.IsNullOrWhiteSpace(Model.AlterarPage))
     {
         <a asp-page="@Model.AlterarPage"
-           asp-route-id="@Model.Id"
+           asp-all-route-data="@rota"
            class="btn btn-sm btn-outline-primary"
-           aria-label="Alterar @Model.NomeRegistro"
-           title="Alterar">
+           aria-label="@Model.TextoAlterar @Model.NomeRegistro"
+           title="@Model.TextoAlterar">
             <span aria-hidden="true">✎</span>
-            <span>Alterar</span>
+            <span>@Model.TextoAlterar</span>
         </a>
     }
 
@@ -30,16 +42,27 @@
         <form method="post"
               asp-page="@Model.ExcluirPage"
               asp-page-handler="Delete"
-              asp-route-id="@Model.Id"
+              asp-all-route-data="@rota"
               class="d-inline"
-              onsubmit="return confirm('Tem certeza de que deseja excluir este registro? Esta ação não poderá ser desfeita.');">
+              onsubmit="return confirm('Tem certeza de que deseja executar esta ação?');">
+
             <button type="submit"
                     class="btn btn-sm btn-outline-danger"
-                    aria-label="Excluir @Model.NomeRegistro"
-                    title="Excluir">
+                    aria-label="@Model.TextoExcluir @Model.NomeRegistro"
+                    title="@Model.TextoExcluir">
                 <span aria-hidden="true">⌫</span>
-                <span>Excluir</span>
+                <span>@Model.TextoExcluir</span>
             </button>
         </form>
     }
+
+    @if (!string.IsNullOrWhiteSpace(Model.PaginaAcao))
+    {
+        <a asp-page="@Model.PaginaAcao"
+           asp-all-route-data="@rota"
+           class="@Model.ClasseAcao">
+            @Model.TextoAcao
+        </a>
+    }
+
 </div>

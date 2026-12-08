@@ -177,12 +177,6 @@ public class RegistroModel(
         {
             await transacao.RollbackAsync();
 
-            Console.WriteLine("=== ERRO AO SALVAR EQUIPE ===");
-            Console.WriteLine(ex.ToString());
-            Console.WriteLine("INNER EXCEPTION:");
-            Console.WriteLine(ex.InnerException?.ToString());
-            Console.WriteLine("=============================");
-
             ModelState.AddModelError(
                 string.Empty,
                 "Não foi possível salvar o cadastro. Verifique os dados e tente novamente.");
@@ -195,6 +189,8 @@ public class RegistroModel(
         [FromForm] AcessoInput input)
     {
         CarregarPerfis();
+
+        ModelState.Clear();
 
         if (!TryValidateModel(input))
             return ErrosValidacao();
@@ -367,9 +363,9 @@ public class RegistroModel(
 
     public sealed class EntradaRegistro
     {
-        [Required(ErrorMessage = "Informe o nome completo.")]
+        [Required(ErrorMessage = "Informe o nome do usuário.")]
         [StringLength(150)]
-        [Display(Name = "Nome completo")]
+        [Display(Name = "Nome do usuário")]
         public string NomeCompleto { get; set; } = string.Empty;
 
         [Range(1, int.MaxValue,

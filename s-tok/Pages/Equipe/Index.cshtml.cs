@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
+using s_tok.Pages.Shared;
 
 namespace s_tok.Pages.Equipe;
 
@@ -24,6 +25,9 @@ public class IndexModel : PageModel
     public List<UsuarioEquipeItem> UsuariosComAcesso { get; private set; } = [];
     public List<UsuarioEquipeItem> UsuariosSemAcesso { get; private set; } = [];
 
+    public GridListagemModel GridComAcesso { get; private set; } = new();
+    public GridListagemModel GridSemAcesso { get; private set; } = new();
+
     public async Task OnGetAsync()
     {
         var equipes = await _context.Equipe
@@ -40,8 +44,9 @@ public class IndexModel : PageModel
 
         var cadastros = await _context.Usuarios
             .AsNoTracking()
-            .Where(u => u.PessoaId.HasValue &&
-                        pessoaIds.Contains(u.PessoaId.Value))
+            .Where(u =>
+                u.PessoaId.HasValue &&
+                pessoaIds.Contains(u.PessoaId.Value))
             .ToListAsync();
 
         var cadastrosPorPessoa = cadastros
@@ -78,8 +83,9 @@ public class IndexModel : PageModel
                 NomeCompleto = equipe.Pessoa.Nome,
                 Loja = equipe.Loja?.Nome ?? "Não vinculada",
                 Email = identityUser?.Email ?? string.Empty,
-                EmailConfirmado = identityUser?.EmailConfirmed ?? false,
-                Perfil = "Sem acesso"
+                Username = identityUser?.UserName ?? string.Empty,
+                Perfil = "Sem acesso",
+                Situacao = "Acesso pendente"
             };
 
             if (identityUser is null)
@@ -97,6 +103,104 @@ public class IndexModel : PageModel
 
             UsuariosComAcesso.Add(item);
         }
+
+        MontarListagens();
+    }
+
+    private void MontarListagens()
+    {
+        GridComAcesso = new GridListagemModel
+        {
+            Titulo = "Equipe com acesso",
+            Descricao = "Membros que já possuem credenciais de acesso ao sistema.",
+            MensagemVazia = "Os membros com acesso configurado aparecerão aqui.",
+
+            ExibirCabecalho = false,
+
+            PropriedadeId = nameof(UsuarioEquipeItem.PessoaId),
+            PropriedadeNome = nameof(UsuarioEquipeItem.NomeCompleto),
+            ParametroRota = "pessoaId",
+
+            ContadorTexto = $"{UsuariosComAcesso.Count} membro(s)",
+            ContadorClasseCss = "ok",
+
+            PaginaDetalhes = "/Equipe/Registro",
+            TextoDetalhes = "Visualizar",
+
+            Colunas =
+            [
+                new GridColunaModel
+                {
+                    Titulo = "NOME",
+                    Propriedade = nameof(UsuarioEquipeItem.NomeCompleto)
+                },
+                new GridColunaModel
+                {
+                    Titulo = "LOJA",
+                    Propriedade = nameof(UsuarioEquipeItem.Loja)
+                },
+                new GridColunaModel
+                {
+                    Titulo = "E-MAIL",
+                    Propriedade = nameof(UsuarioEquipeItem.Email)
+                },
+                new GridColunaModel
+                {
+                    Titulo = "USERNAME",
+                    Propriedade = nameof(UsuarioEquipeItem.Username)
+                },
+                new GridColunaModel
+                {
+                    Titulo = "PERFIL",
+                    Propriedade = nameof(UsuarioEquipeItem.Perfil)
+                }
+            ],
+
+            Itens = UsuariosComAcesso.Cast<object>().ToList()
+        };
+
+        GridSemAcesso = new GridListagemModel
+        {
+            Titulo = "Equipe sem acesso",
+            Descricao = "Membros cadastrados que ainda precisam concluir a configuração de acesso.",
+            MensagemVazia = "Todos os membros possuem acesso configurado.",
+
+            ExibirCabecalho = false,
+
+            PropriedadeId = nameof(UsuarioEquipeItem.PessoaId),
+            PropriedadeNome = nameof(UsuarioEquipeItem.NomeCompleto),
+            ParametroRota = "pessoaId",
+
+            ContadorTexto = $"{UsuariosSemAcesso.Count} pendente(s)",
+            ContadorClasseCss = "low",
+
+            PaginaAcao = "/Equipe/Registro",
+            TextoAcao = "Concluir cadastro",
+            ClasseAcao = "btn btn-primary btn-sm",
+
+            Colunas =
+            [
+                new GridColunaModel
+                {
+                    Titulo = "NOME",
+                    Propriedade = nameof(UsuarioEquipeItem.NomeCompleto)
+                },
+                new GridColunaModel
+                {
+                    Titulo = "LOJA",
+                    Propriedade = nameof(UsuarioEquipeItem.Loja)
+                },
+                new GridColunaModel
+                {
+                    Titulo = "SITUAÇÃO",
+                    Propriedade = nameof(UsuarioEquipeItem.Situacao),
+                    Formato = "badge",
+                    ClasseBadge = "low"
+                }
+            ],
+
+            Itens = UsuariosSemAcesso.Cast<object>().ToList()
+        };
     }
 
     public class UsuarioEquipeItem
@@ -105,7 +209,8 @@ public class IndexModel : PageModel
         public string NomeCompleto { get; set; } = string.Empty;
         public string Loja { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
+        public string Username { get; set; } = string.Empty;
         public string Perfil { get; set; } = string.Empty;
-        public bool EmailConfirmado { get; set; }
+        public string Situacao { get; set; } = string.Empty;
     }
 }
