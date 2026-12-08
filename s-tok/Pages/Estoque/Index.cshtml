@@ -21,5 +21,6 @@
                  new() { Titulo = "ESTOQUE MÍNIMO", Propriedade = "EstoqueMinimo" },
                  new() { Titulo = "SITUAÇÃO", Propriedade = "Situacao" }
              },
-             Itens = Model.Estoques.Cast<object>().ToList()
+             Itens = Model.Estoques.Cast<object>().ToList(),
+             Paginacao = Model.Paginacao
          })" />
