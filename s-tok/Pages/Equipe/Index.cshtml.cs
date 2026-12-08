@@ -103,26 +103,24 @@ public class IndexModel : PageModel
         PaginacaoModel paginacaoComAcesso,
         PaginacaoModel paginacaoSemAcesso)
     {
+        // Cada grid usa seu próprio parâmetro para manter a navegação independente.
+        paginacaoComAcesso.ParametroPagina = "paginaComAcesso";
+        paginacaoSemAcesso.ParametroPagina = "paginaSemAcesso";
+
         GridComAcesso = new GridListagemModel
         {
             Titulo = "Equipe com acesso",
             Descricao = "Membros que já possuem credenciais de acesso ao sistema.",
             MensagemVazia = "Os membros com acesso configurado aparecerão aqui.",
-
             ExibirCabecalho = false,
-
             PropriedadeId = nameof(UsuarioEquipeItem.PessoaId),
             PropriedadeNome = nameof(UsuarioEquipeItem.NomeCompleto),
             ParametroRota = "pessoaId",
-
             ContadorTexto = $"{paginacaoComAcesso.TotalRegistros} membro(s)",
             ContadorClasseCss = "ok",
-
             PaginaDetalhes = "/Equipe/Registro",
             TextoDetalhes = "Visualizar",
-
             Paginacao = paginacaoComAcesso,
-
             Colunas =
             [
                 new GridColunaModel
@@ -151,7 +149,6 @@ public class IndexModel : PageModel
                     Propriedade = nameof(UsuarioEquipeItem.Perfil)
                 }
             ],
-
             Itens = UsuariosComAcesso.Cast<object>().ToList()
         };
 
@@ -160,22 +157,16 @@ public class IndexModel : PageModel
             Titulo = "Equipe sem acesso",
             Descricao = "Membros cadastrados que ainda precisam concluir a configuração de acesso.",
             MensagemVazia = "Todos os membros possuem acesso configurado.",
-
             ExibirCabecalho = false,
-
             PropriedadeId = nameof(UsuarioEquipeItem.PessoaId),
             PropriedadeNome = nameof(UsuarioEquipeItem.NomeCompleto),
             ParametroRota = "pessoaId",
-
             ContadorTexto = $"{paginacaoSemAcesso.TotalRegistros} pendente(s)",
             ContadorClasseCss = "low",
-
             PaginaAcao = "/Equipe/Registro",
             TextoAcao = "Concluir cadastro",
             ClasseAcao = "btn btn-primary btn-sm",
-
             Paginacao = paginacaoSemAcesso,
-
             Colunas =
             [
                 new GridColunaModel
@@ -196,7 +187,6 @@ public class IndexModel : PageModel
                     ClasseBadge = "low"
                 }
             ],
-
             Itens = UsuariosSemAcesso.Cast<object>().ToList()
         };
     }
