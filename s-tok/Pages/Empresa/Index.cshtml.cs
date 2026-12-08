@@ -15,6 +15,7 @@ public class IndexModel(S_tokDbContext context) : PageModel
         var consulta = context.Empresas
             .AsNoTracking()
             .OrderBy(e => e.Pessoa.Nome)
+            .ThenBy(e => e.Id)
             .Select(e => new EmpresaListagemItem
             {
                 Id = e.Id,
