@@ -23,7 +23,8 @@
                  new() { Titulo = "FORNECEDOR", Propriedade = "Fornecedor" },
                  new() { Titulo = "PREÇO DE CUSTO", Propriedade = "PrecoCusto", Formato = "moeda" },
                  new() { Titulo = "PREÇO DE VENDA", Propriedade = "PrecoVenda", Formato = "moeda" },
-                 new() { Titulo = "ESTOQUE", Propriedade = "QuantidadeEstoque" }
+                 new() { Titulo = "ESTOQUE", Propriedade = "Estoque" }
              },
-             Itens = Model.Produtos.Cast<object>().ToList()
+             Itens = Model.Produtos.Cast<object>().ToList(),
+             Paginacao = Model.Paginacao
          })" />
