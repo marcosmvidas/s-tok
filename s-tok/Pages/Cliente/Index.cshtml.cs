@@ -22,6 +22,7 @@ namespace s_tok.Pages.Cliente
             var consulta = _context.Clientes
                 .AsNoTracking()
                 .OrderBy(c => c.Pessoa.Nome)
+                .ThenBy(c => c.Id)
                 .Select(c => new ClienteListagemItem
                 {
                     Id = c.Id,
