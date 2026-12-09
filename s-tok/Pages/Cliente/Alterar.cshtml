@@ -3,11 +3,11 @@
 @{
     Layout = "_Registro";
     ViewData["Title"] = "Alterar cliente";
-    ViewData["Descricao"] = "Atualize a situação e as observações do cliente.";
+    ViewData["Descricao"] = "Atualize a situação, as observações e os dados complementares do cliente.";
     ViewData["PaginaVoltar"] = "/Cliente/Index";
     ViewData["TextoVoltar"] = "Voltar para clientes";
     ViewData["PainelTitulo"] = "Dados do cliente";
-    ViewData["PainelSubtitulo"] = "Os dados pessoais e complementares são gerenciados no cadastro da pessoa.";
+    ViewData["PainelSubtitulo"] = Model.DadosComplementares.NomePessoa;
     ViewData["TextoSalvar"] = "Salvar alterações";
 }
 
@@ -28,3 +28,9 @@
         <span asp-validation-for="Input.Observacao" class="text-danger small"></span>
     </div>
 </div>
+
+@if (Model.DadosComplementares.PessoaId > 0)
+{
+    <hr class="my-4" />
+    <partial name="_DadosComplementaresPessoa" model="Model.DadosComplementares" />
+}
