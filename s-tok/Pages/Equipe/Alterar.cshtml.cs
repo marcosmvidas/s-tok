@@ -156,8 +156,12 @@ namespace s_tok.Pages.Equipe
 
             var pessoa = await _context.Usuarios
                 .AsNoTracking()
-                .Where(u => u.IdentityUserId == identityUserId)
-                .Select(u => new { u.PessoaId, Nome = u.Pessoa.Nome })
+                .Where(u => u.IdentityUserId == identityUserId && u.PessoaId.HasValue)
+                .Select(u => new
+                {
+                    PessoaId = u.PessoaId!.Value,
+                    Nome = u.Pessoa!.Nome
+                })
                 .FirstOrDefaultAsync();
 
             if (pessoa is null)
