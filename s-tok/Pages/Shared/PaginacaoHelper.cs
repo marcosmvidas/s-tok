@@ -2,9 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace s_tok.Pages.Shared;
 
-/// <summary>
-/// Resultado de uma consulta paginada.
-/// </summary>
 public sealed class ResultadoPaginado<T>
 {
     public IReadOnlyList<T> Itens { get; }
@@ -19,9 +16,6 @@ public sealed class ResultadoPaginado<T>
     }
 }
 
-/// <summary>
-/// Aplica paginação no banco antes de materializar os registros.
-/// </summary>
 public static class PaginacaoHelper
 {
     public static async Task<ResultadoPaginado<T>> PaginarAsync<T>(
