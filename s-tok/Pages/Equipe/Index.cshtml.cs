@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -28,110 +27,105 @@ public class IndexModel : PageModel
     public GridListagemModel GridComAcesso { get; private set; } = new();
     public GridListagemModel GridSemAcesso { get; private set; } = new();
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(
+        int paginaComAcesso = 1,
+        int paginaSemAcesso = 1)
     {
-        var equipes = await _context.Equipe
+        var equipesAtivas = _context.Equipe
             .AsNoTracking()
-            .Where(e => e.Ativo)
+            .Where(e => e.Ativo);
+
+        // Separa as consultas antes da paginação para não carregar toda a equipe.
+        var consultaComAcesso = equipesAtivas
+            .Where(e =>
+                e.Pessoa.Usuario != null &&
+                e.Pessoa.Usuario.IdentityUser != null)
+            .Include(e => e.Pessoa)
+                .ThenInclude(p => p.Usuario)
+                    .ThenInclude(u => u!.IdentityUser)
+            .Include(e => e.Loja)
+            .OrderBy(e => e.Pessoa.Nome)
+            .ThenBy(e => e.Id);
+
+        var consultaSemAcesso = equipesAtivas
+            .Where(e =>
+                e.Pessoa.Usuario == null ||
+                e.Pessoa.Usuario.IdentityUser == null)
             .Include(e => e.Pessoa)
             .Include(e => e.Loja)
             .OrderBy(e => e.Pessoa.Nome)
-            .ToListAsync();
+            .ThenBy(e => e.Id);
 
-        var pessoaIds = equipes
-            .Select(e => e.PessoaId)
-            .ToList();
+        var resultadoComAcesso = await PaginacaoHelper.PaginarAsync(
+            consultaComAcesso,
+            paginaComAcesso);
 
-        var cadastros = await _context.Usuarios
-            .AsNoTracking()
-            .Where(u =>
-                u.PessoaId.HasValue &&
-                pessoaIds.Contains(u.PessoaId.Value))
-            .ToListAsync();
+        var resultadoSemAcesso = await PaginacaoHelper.PaginarAsync(
+            consultaSemAcesso,
+            paginaSemAcesso);
 
-        var cadastrosPorPessoa = cadastros
-            .Where(u => u.PessoaId.HasValue)
-            .ToDictionary(u => u.PessoaId!.Value);
-
-        var identityIds = cadastros
-            .Select(u => u.IdentityUserId)
-            .Distinct()
-            .ToList();
-
-        var usuariosIdentity = await _userManager.Users
-            .Where(u => identityIds.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id);
-
-        foreach (var equipe in equipes)
+        foreach (var equipe in resultadoComAcesso.Itens)
         {
-            cadastrosPorPessoa.TryGetValue(
-                equipe.PessoaId,
-                out var cadastro);
-
-            IdentityUser? identityUser = null;
-
-            if (cadastro is not null)
-            {
-                usuariosIdentity.TryGetValue(
-                    cadastro.IdentityUserId,
-                    out identityUser);
-            }
-
-            var item = new UsuarioEquipeItem
-            {
-                PessoaId = equipe.PessoaId,
-                IdentityUserId = identityUser?.Id ?? string.Empty,
-                NomeCompleto = equipe.Pessoa.Nome,
-                Loja = equipe.Loja?.Nome ?? "Não vinculada",
-                Email = identityUser?.Email ?? string.Empty,
-                Username = identityUser?.UserName ?? string.Empty,
-                Perfil = "Sem acesso",
-                Situacao = "Acesso pendente"
-            };
-
-            if (identityUser is null)
-            {
-                UsuariosSemAcesso.Add(item);
-                continue;
-            }
-
+            var identityUser = equipe.Pessoa.Usuario!.IdentityUser;
             var perfis = await _userManager.GetRolesAsync(identityUser);
 
-            item.Perfil = perfis.Count > 0
-                ? string.Join(", ", perfis)
-                : "Sem perfil";
-
-            UsuariosComAcesso.Add(item);
+            UsuariosComAcesso.Add(new UsuarioEquipeItem
+            {
+                PessoaId = equipe.PessoaId,
+                IdentityUserId = identityUser.Id,
+                NomeCompleto = equipe.Pessoa.Nome,
+                Loja = equipe.Loja?.Nome ?? "Não vinculada",
+                Email = identityUser.Email ?? string.Empty,
+                Username = identityUser.UserName ?? string.Empty,
+                Perfil = perfis.Count > 0
+                    ? string.Join(", ", perfis)
+                    : "Sem perfil",
+                Situacao = "Acesso configurado"
+            });
         }
 
-        MontarListagens();
+        UsuariosSemAcesso = resultadoSemAcesso.Itens
+            .Select(equipe => new UsuarioEquipeItem
+            {
+                PessoaId = equipe.PessoaId,
+                NomeCompleto = equipe.Pessoa.Nome,
+                Loja = equipe.Loja?.Nome ?? "Não vinculada",
+                Perfil = "Sem acesso",
+                Situacao = "Acesso pendente"
+            })
+            .ToList();
+
+        MontarListagens(
+            resultadoComAcesso.Paginacao,
+            resultadoSemAcesso.Paginacao);
     }
 
-    private void MontarListagens()
+    private void MontarListagens(
+        PaginacaoModel paginacaoComAcesso,
+        PaginacaoModel paginacaoSemAcesso)
     {
+        // Cada grid mantém seu próprio parâmetro de página na URL.
+        paginacaoComAcesso.ParametroPagina = "paginaComAcesso";
+        paginacaoSemAcesso.ParametroPagina = "paginaSemAcesso";
+
         GridComAcesso = new GridListagemModel
         {
             Titulo = "Equipe com acesso",
             Descricao = "Membros que já possuem credenciais de acesso ao sistema.",
             MensagemVazia = "Os membros com acesso configurado aparecerão aqui.",
-
             ExibirCabecalho = false,
-
             PropriedadeId = nameof(UsuarioEquipeItem.IdentityUserId),
             PropriedadeNome = nameof(UsuarioEquipeItem.NomeCompleto),
             ParametroRota = "id",
-
-            ContadorTexto = $"{UsuariosComAcesso.Count} membro(s)",
+            ContadorTexto = $"{paginacaoComAcesso.TotalRegistros} membro(s)",
             ContadorClasseCss = "ok",
-
             PaginaDetalhes = "/Equipe/Detalhes",
             PaginaAlterar = "/Equipe/Alterar",
             PaginaExcluir = "/Equipe/Excluir",
-
             TextoDetalhes = "Visualizar",
             TextoAlterar = "Editar",
             TextoExcluir = "Excluir",
-
+            Paginacao = paginacaoComAcesso,
             Colunas =
             [
                 new GridColunaModel
@@ -160,7 +154,6 @@ public class IndexModel : PageModel
                     Propriedade = nameof(UsuarioEquipeItem.Perfil)
                 }
             ],
-
             Itens = UsuariosComAcesso.Cast<object>().ToList()
         };
 
@@ -169,20 +162,16 @@ public class IndexModel : PageModel
             Titulo = "Equipe sem acesso",
             Descricao = "Membros cadastrados que ainda precisam concluir a configuração de acesso.",
             MensagemVazia = "Todos os membros possuem acesso configurado.",
-
             ExibirCabecalho = false,
-
             PropriedadeId = nameof(UsuarioEquipeItem.PessoaId),
             PropriedadeNome = nameof(UsuarioEquipeItem.NomeCompleto),
             ParametroRota = "pessoaId",
-
-            ContadorTexto = $"{UsuariosSemAcesso.Count} pendente(s)",
+            ContadorTexto = $"{paginacaoSemAcesso.TotalRegistros} pendente(s)",
             ContadorClasseCss = "low",
-
             PaginaAcao = "/Equipe/Registro",
             TextoAcao = "Concluir cadastro",
             ClasseAcao = "btn btn-primary btn-sm",
-
+            Paginacao = paginacaoSemAcesso,
             Colunas =
             [
                 new GridColunaModel
@@ -203,12 +192,11 @@ public class IndexModel : PageModel
                     ClasseBadge = "low"
                 }
             ],
-
             Itens = UsuariosSemAcesso.Cast<object>().ToList()
         };
     }
 
-    public class UsuarioEquipeItem
+    public sealed class UsuarioEquipeItem
     {
         public int PessoaId { get; set; }
         public string IdentityUserId { get; set; } = string.Empty;

@@ -1,19 +1,22 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
+using s_tok.Pages.Shared;
 
 namespace s_tok.Pages.Contato;
 
 public class IndexModel(S_tokDbContext context) : PageModel
 {
     public List<ItemContato> Contatos { get; private set; } = [];
+    public PaginacaoModel Paginacao { get; private set; } = new();
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(int pagina = 1)
     {
-        Contatos = await context.Contatos
+        var consulta = context.Contatos
             .AsNoTracking()
             .OrderBy(c => c.Pessoa.Nome)
             .ThenBy(c => c.Tipo)
+            .ThenBy(c => c.Id)
             .Select(c => new ItemContato
             {
                 Id = c.Id,
@@ -23,8 +26,12 @@ public class IndexModel(S_tokDbContext context) : PageModel
                     : c.Tipo == s_tok.Models.Enums.TipoContato.Email ? "e-mail" : "Outro",
                 Valor = c.Valor,
                 Observacao = c.Observacao ?? "—"
-            })
-            .ToListAsync();
+            });
+
+        var resultado = await PaginacaoHelper.PaginarAsync(consulta, pagina);
+
+        Contatos = resultado.Itens.ToList();
+        Paginacao = resultado.Paginacao;
     }
 
     public sealed class ItemContato

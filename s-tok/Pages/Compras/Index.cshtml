@@ -21,5 +21,6 @@
                  new() { Titulo = "TOTAL", Propriedade = "Total", Formato = "moeda" },
                  new() { Titulo = "STATUS", Propriedade = "Status" }
              },
-             Itens = Model.Compras.Cast<object>().ToList()
+             Itens = Model.Compras.Cast<object>().ToList(),
+             Paginacao = Model.Paginacao
          })" />

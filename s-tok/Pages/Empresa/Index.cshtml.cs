@@ -1,21 +1,21 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
+using s_tok.Pages.Shared;
 
 namespace s_tok.Pages.Empresa;
 
 public class IndexModel(S_tokDbContext context) : PageModel
 {
     public List<EmpresaListagemItem> Empresas { get; private set; } = [];
+    public PaginacaoModel Paginacao { get; private set; } = new();
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(int pagina = 1)
     {
-        Empresas = await context.Empresas
+        var consulta = context.Empresas
             .AsNoTracking()
-            .Include(e => e.Pessoa)
-                .ThenInclude(p => p.Documento)
-            .Include(e => e.EmpresaMatriz)
             .OrderBy(e => e.Pessoa.Nome)
+            .ThenBy(e => e.Id)
             .Select(e => new EmpresaListagemItem
             {
                 Id = e.Id,
@@ -29,8 +29,12 @@ public class IndexModel(S_tokDbContext context) : PageModel
                     ? e.EmpresaMatriz.Pessoa.Nome
                     : "—",
                 Ativa = e.Ativa
-            })
-            .ToListAsync();
+            });
+
+        var resultado = await PaginacaoHelper.PaginarAsync(consulta, pagina);
+
+        Empresas = resultado.Itens.ToList();
+        Paginacao = resultado.Paginacao;
     }
 
     public sealed class EmpresaListagemItem

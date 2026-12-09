@@ -23,6 +23,7 @@
             new() { Titulo = "EMPRESA", Propriedade = "Empresa" },
             new() { Titulo = "ATIVA", Propriedade = "Ativa" }
         },
-        Itens = Model.Lojas.Cast<object>().ToList()
-    })" 
+        Itens = Model.Lojas.Cast<object>().ToList(),
+        Paginacao = Model.Paginacao
+    })"
 />
