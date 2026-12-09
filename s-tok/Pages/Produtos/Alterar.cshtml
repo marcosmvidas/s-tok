@@ -1,70 +1,79 @@
 @page "{id:int}"
 @model s_tok.Pages.Produtos.AlterarModel
 @{
-    ViewData["Title"] = "Editar produto";
+    Layout = "_Registro";
+    ViewData["Title"] = "Alterar produto";
+    ViewData["Descricao"] = "Atualize os dados cadastrais e comerciais do produto.";
+    ViewData["PaginaVoltar"] = "/Produtos/Index";
+    ViewData["TextoVoltar"] = "Voltar para produtos";
+    ViewData["PainelTitulo"] = "Dados do produto";
+    ViewData["PainelSubtitulo"] = "Identificação, classificação e informações comerciais.";
+    ViewData["TextoSalvar"] = "Salvar alterações";
 }
 
-<partial name="_CabecalhoPagina"
-         model="@(new s_tok.Pages.Shared.CabecalhoPaginaModel {
-             Titulo = "Editar produto",
-             Descricao = "Atualize as informações do produto selecionado."
-         })" />
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<input asp-for="Input.Id" type="hidden" />
 
-<section class="content-panel">
-    <header class="panel-header">
-        <div>
-            <h2 class="panel-title">@Model.Produto.Nome</h2>
-            <div class="panel-subtitle">Código: @Model.Produto.Codigo</div>
-        </div>
-    </header>
-
-    <div class="p-4">
-        <form method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-            <input asp-for="Produto.Id" type="hidden" />
-
-            <div class="row g-3">
-                <div class="col-12 col-md-8">
-                    <label asp-for="Produto.Nome" class="form-label"></label>
-                    <input asp-for="Produto.Nome" class="form-control" maxlength="120" />
-                    <span asp-validation-for="Produto.Nome" class="text-danger small"></span>
-                </div>
-                <div class="col-12 col-md-4">
-                    <label asp-for="Produto.Codigo" class="form-label"></label>
-                    <input asp-for="Produto.Codigo" class="form-control" maxlength="40" />
-                    <span asp-validation-for="Produto.Codigo" class="text-danger small"></span>
-                </div>
-                <div class="col-12 col-md-6">
-                    <label asp-for="Produto.Categoria" class="form-label"></label>
-                    <input asp-for="Produto.Categoria" class="form-control" maxlength="80" />
-                    <span asp-validation-for="Produto.Categoria" class="text-danger small"></span>
-                </div>
-                <div class="col-12 col-md-6">
-                    <label asp-for="Produto.Fornecedor" class="form-label"></label>
-                    <input asp-for="Produto.Fornecedor" class="form-control" maxlength="150" />
-                    <span asp-validation-for="Produto.Fornecedor" class="text-danger small"></span>
-                </div>
-                <div class="col-12 col-md-4">
-                    <label asp-for="Produto.PrecoCusto" class="form-label"></label>
-                    <input asp-for="Produto.PrecoCusto" class="form-control" type="number" min="0" step="0.01" />
-                    <span asp-validation-for="Produto.PrecoCusto" class="text-danger small"></span>
-                </div>
-                <div class="col-12 col-md-4">
-                    <label asp-for="Produto.PrecoVenda" class="form-label"></label>
-                    <input asp-for="Produto.PrecoVenda" class="form-control" type="number" min="0" step="0.01" />
-                    <span asp-validation-for="Produto.PrecoVenda" class="text-danger small"></span>
-                </div>
-            </div>
-
-            <partial name="_BotoesFormulario"
-                     model="@(new s_tok.Pages.Shared.BotoesFormularioModel {
-                         TextoSalvar = "Salvar alterações",
-                         TextoCancelar = "Cancelar",
-                         PaginaCancelar = "/Produtos/Index"
-                     })" />
-        </form>
+<div class="row g-3">
+    <div class="col-12 col-md-4">
+        <label asp-for="Input.Codigo" class="form-label"></label>
+        <input asp-for="Input.Codigo" class="form-control" maxlength="40" />
+        <span asp-validation-for="Input.Codigo" class="text-danger small"></span>
     </div>
-</section>
+
+    <div class="col-12 col-md-8">
+        <label asp-for="Input.Nome" class="form-label"></label>
+        <input asp-for="Input.Nome" class="form-control" maxlength="120" />
+        <span asp-validation-for="Input.Nome" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12 col-md-6">
+        <label asp-for="Input.CategoriaId" class="form-label"></label>
+        <select asp-for="Input.CategoriaId" asp-items="Model.Categorias" class="form-select">
+            <option value="">Sem categoria</option>
+        </select>
+        <span asp-validation-for="Input.CategoriaId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12 col-md-6">
+        <label asp-for="Input.FornecedorId" class="form-label"></label>
+        <select asp-for="Input.FornecedorId" asp-items="Model.Fornecedores" class="form-select">
+            <option value="">Sem fornecedor</option>
+        </select>
+        <span asp-validation-for="Input.FornecedorId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <label asp-for="Input.UnidadeBase" class="form-label"></label>
+        <input asp-for="Input.UnidadeBase" class="form-control" maxlength="10" />
+        <span asp-validation-for="Input.UnidadeBase" class="text-danger small"></span>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <label asp-for="Input.PrecoCusto" class="form-label"></label>
+        <input asp-for="Input.PrecoCusto" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="Input.PrecoCusto" class="text-danger small"></span>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <label asp-for="Input.PrecoVenda" class="form-label"></label>
+        <input asp-for="Input.PrecoVenda" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="Input.PrecoVenda" class="text-danger small"></span>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <label asp-for="Input.EstoqueMinimo" class="form-label"></label>
+        <input asp-for="Input.EstoqueMinimo" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="Input.EstoqueMinimo" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <div class="form-check form-switch">
+            <input asp-for="Input.Ativo" class="form-check-input" />
+            <label asp-for="Input.Ativo" class="form-check-label">Produto ativo</label>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
