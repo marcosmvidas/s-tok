@@ -21,7 +21,6 @@ namespace s_tok.Pages.Produtos
         {
             var consulta = _context.Produtos
                 .AsNoTracking()
-                .Where(p => p.Ativo)
                 .Include(p => p.Categoria)
                 .Include(p => p.Fornecedor)
                     .ThenInclude(f => f!.Pessoa)
