@@ -7,7 +7,7 @@ namespace s_tok.Pages.Fornecedor;
 
 public class ExcluirModel(S_tokDbContext context) : PageModel
 {
-    public IActionResult OnGet() => RedirectToPage("/Fornecedor/Index");
+    public IActionResult OnGet(int? id) => RedirectToPage("/Fornecedor/Index");
 
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
