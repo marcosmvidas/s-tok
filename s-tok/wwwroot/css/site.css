@@ -1049,3 +1049,20 @@ hr {
         transition: none !important;
     }
 }
+
+/* =========================================
+   S-TOK | Destaque dos modais
+   ========================================= */
+
+/* Reduz o destaque da página e mantém o modal como foco visual. */
+.modal-backdrop.show {
+    --bs-backdrop-opacity: .72;
+    background-color: #172536;
+}
+
+/* Mantém o conteúdo do modal nítido e separado do fundo. */
+.modal .modal-content {
+    border: 1px solid rgba(37, 59, 80, .12);
+    border-radius: 14px;
+    box-shadow: 0 18px 55px rgba(12, 24, 38, .24);
+}
