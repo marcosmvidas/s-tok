@@ -1,0 +1,30 @@
+@page "{id:int}"
+@model s_tok.Pages.Cliente.AlterarModel
+@{
+    Layout = "_Registro";
+    ViewData["Title"] = "Alterar cliente";
+    ViewData["Descricao"] = "Atualize a situação e as observações do cliente.";
+    ViewData["PaginaVoltar"] = "/Cliente/Index";
+    ViewData["TextoVoltar"] = "Voltar para clientes";
+    ViewData["PainelTitulo"] = "Dados do cliente";
+    ViewData["PainelSubtitulo"] = "Os dados pessoais e complementares são gerenciados no cadastro da pessoa.";
+    ViewData["TextoSalvar"] = "Salvar alterações";
+}
+
+<input asp-for="Input.Id" type="hidden" />
+
+<div class="row g-3">
+    <div class="col-12 col-md-4">
+        <label class="form-label d-block">Situação</label>
+        <div class="form-check form-switch">
+            <input asp-for="Input.Ativo" class="form-check-input" />
+            <label asp-for="Input.Ativo" class="form-check-label">Cliente ativo</label>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Input.Observacao" class="form-label"></label>
+        <textarea asp-for="Input.Observacao" class="form-control" rows="3" maxlength="250"></textarea>
+        <span asp-validation-for="Input.Observacao" class="text-danger small"></span>
+    </div>
+</div>
