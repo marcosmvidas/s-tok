@@ -1,0 +1,22 @@
+@page "{id:int}"
+@model s_tok.Pages.Fornecedor.DetalhesModel
+@{
+    ViewData["Title"] = "Detalhes do fornecedor";
+}
+
+<partial name="_Detail"
+         model="@(new s_tok.Pages.Shared.ResumoDetalhesModel {
+             Titulo = "Detalhes do fornecedor",
+             Descricao = "Dados cadastrais e comerciais do fornecedor.",
+             Id = Model.Fornecedor.Id.ToString(),
+             PaginaVoltar = "/Fornecedor/Index",
+             PaginaAlterar = "/Fornecedor/Alterar",
+             Campos = new List<s_tok.Pages.Shared.CampoDetalheModel> {
+                 new() { Rotulo = "Nome / Razão social", Valor = Model.Fornecedor.Nome },
+                 new() { Rotulo = "Documento", Valor = Model.Fornecedor.Documento },
+                 new() { Rotulo = "Contatos", Valor = Model.Fornecedor.Contatos.Count > 0 ? string.Join(", ", Model.Fornecedor.Contatos) : "—" },
+                 new() { Rotulo = "Endereços", Valor = Model.Fornecedor.Enderecos.Count > 0 ? string.Join(" | ", Model.Fornecedor.Enderecos) : "—" },
+                 new() { Rotulo = "Situação", Valor = Model.Fornecedor.Ativo ? "Ativo" : "Inativo" },
+                 new() { Rotulo = "Observações", Valor = Model.Fornecedor.Observacao ?? "—" }
+             }
+         })" />
