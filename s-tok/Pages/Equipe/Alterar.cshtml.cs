@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
+using s_tok.Pages.Shared;
 
 namespace s_tok.Pages.Equipe
 {
@@ -24,6 +25,7 @@ namespace s_tok.Pages.Equipe
         public EntradaAlteracao Entrada { get; set; } = new();
 
         public List<string> PerfisDisponiveis { get; private set; } = [];
+        public DadosComplementaresPessoaModel DadosComplementares { get; private set; } = new();
 
         private async Task CarregarPerfisAsync()
         {
@@ -57,17 +59,24 @@ namespace s_tok.Pages.Equipe
                 Username = identity.UserName ?? string.Empty,
                 Perfil = perfis.FirstOrDefault(p => p != "SuperAdmin") ?? "Operador"
             };
+
+            await CarregarDadosComplementaresAsync(identity.Id);
             return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
             await CarregarPerfisAsync();
-            if (!ModelState.IsValid) return Page();
+            if (!ModelState.IsValid)
+            {
+                await CarregarDadosComplementaresAsync(Entrada.Id);
+                return Page();
+            }
 
             if (!PerfisDisponiveis.Contains(Entrada.Perfil))
             {
                 ModelState.AddModelError("Entrada.Perfil", "Você não tem permissão para atribuir esse perfil.");
+                await CarregarDadosComplementaresAsync(Entrada.Id);
                 return Page();
             }
 
@@ -87,6 +96,7 @@ namespace s_tok.Pages.Equipe
             if (emailExistente != null && emailExistente.Id != identity.Id)
             {
                 ModelState.AddModelError("Entrada.Email", "Este e-mail já está cadastrado.");
+                await CarregarDadosComplementaresAsync(Entrada.Id);
                 return Page();
             }
 
@@ -94,6 +104,7 @@ namespace s_tok.Pages.Equipe
             if (usernameExistente != null && usernameExistente.Id != identity.Id)
             {
                 ModelState.AddModelError("Entrada.Username", "Este nome de usuário já está cadastrado.");
+                await CarregarDadosComplementaresAsync(Entrada.Id);
                 return Page();
             }
 
@@ -110,6 +121,7 @@ namespace s_tok.Pages.Equipe
             {
                 foreach (var erro in update.Errors)
                     ModelState.AddModelError(string.Empty, erro.Description);
+                await CarregarDadosComplementaresAsync(Entrada.Id);
                 return Page();
             }
 
@@ -118,6 +130,7 @@ namespace s_tok.Pages.Equipe
             {
                 foreach (var erro in removerPerfis.Errors)
                     ModelState.AddModelError(string.Empty, erro.Description);
+                await CarregarDadosComplementaresAsync(Entrada.Id);
                 return Page();
             }
 
@@ -126,6 +139,7 @@ namespace s_tok.Pages.Equipe
             {
                 foreach (var erro in adicionarPerfil.Errors)
                     ModelState.AddModelError(string.Empty, erro.Description);
+                await CarregarDadosComplementaresAsync(Entrada.Id);
                 return Page();
             }
 
@@ -133,6 +147,74 @@ namespace s_tok.Pages.Equipe
             await transacao.CommitAsync();
             TempData["Sucesso"] = "Usuário alterado com sucesso!";
             return RedirectToPage("/Equipe/Index");
+        }
+
+        private async Task CarregarDadosComplementaresAsync(string identityUserId)
+        {
+            if (string.IsNullOrWhiteSpace(identityUserId))
+                return;
+
+            var pessoa = await _context.Usuarios
+                .AsNoTracking()
+                .Where(u => u.IdentityUserId == identityUserId)
+                .Select(u => new { u.PessoaId, Nome = u.Pessoa.Nome })
+                .FirstOrDefaultAsync();
+
+            if (pessoa is null)
+                return;
+
+            var documento = await _context.Documentos.AsNoTracking()
+                .Where(d => d.PessoaId == pessoa.PessoaId)
+                .Select(d => new DocumentoPessoaItem
+                {
+                    Id = d.Id,
+                    Tipo = (int)d.Tipo,
+                    TipoDescricao = d.Tipo.ToString(),
+                    Numero = d.Numero
+                })
+                .FirstOrDefaultAsync();
+
+            var contatos = await _context.Contatos.AsNoTracking()
+                .Where(c => c.PessoaId == pessoa.PessoaId)
+                .OrderBy(c => c.Tipo).ThenBy(c => c.Id)
+                .Select(c => new ContatoPessoaItem
+                {
+                    Id = c.Id,
+                    Tipo = (int)c.Tipo,
+                    TipoDescricao = c.Tipo.ToString(),
+                    Valor = c.Valor,
+                    Observacao = c.Observacao
+                })
+                .ToListAsync();
+
+            var enderecos = await _context.Enderecos.AsNoTracking()
+                .Where(e => e.PessoaId == pessoa.PessoaId)
+                .OrderByDescending(e => e.Principal).ThenBy(e => e.Id)
+                .Select(e => new EnderecoPessoaItem
+                {
+                    Id = e.Id,
+                    Logradouro = e.Logradouro,
+                    Numero = e.Numero,
+                    Complemento = e.Complemento,
+                    Bairro = e.Bairro,
+                    Cidade = e.Cidade,
+                    Uf = e.Uf,
+                    Cep = e.Cep,
+                    Principal = e.Principal
+                })
+                .ToListAsync();
+
+            DadosComplementares = new DadosComplementaresPessoaModel
+            {
+                PessoaId = pessoa.PessoaId,
+                NomePessoa = pessoa.Nome,
+                PaginaConcluir = "/Equipe/Index",
+                Documento = documento,
+                PossuiDocumento = documento is not null,
+                Contatos = contatos,
+                Enderecos = enderecos,
+                SomenteVisualizacao = false
+            };
         }
 
         public class EntradaAlteracao
