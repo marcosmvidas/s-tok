@@ -20,6 +20,7 @@ namespace s_tok.Pages.Equipe
         }
 
         public string Id { get; private set; } = string.Empty;
+        public int PessoaId { get; private set; }
         public string NomeCompleto { get; private set; } = string.Empty;
         public string Email { get; private set; } = string.Empty;
         public string Username { get; private set; } = string.Empty;
@@ -44,6 +45,7 @@ namespace s_tok.Pages.Equipe
 
             var perfis = await _userManager.GetRolesAsync(identity);
             Id = identity.Id;
+            PessoaId = cadastro.PessoaId;
             NomeCompleto = cadastro.NomeCompleto;
             Email = identity.Email ?? string.Empty;
             Username = identity.UserName ?? string.Empty;
