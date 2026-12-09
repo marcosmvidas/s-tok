@@ -13,32 +13,35 @@ public class DetalhesModel(S_tokDbContext context) : PageModel
     {
         var fornecedor = await context.Fornecedores
             .AsNoTracking()
-            .Where(f => f.Id == id)
-            .Select(f => new FornecedorDetalhe
-            {
-                Id = f.Id,
-                PessoaId = f.PessoaId,
-                Nome = f.Pessoa.Nome,
-                Documento = f.Pessoa.Documento != null
-                    ? f.Pessoa.Documento.Numero
-                    : "—",
-                Contatos = f.Pessoa.Contatos
-                    .OrderBy(c => c.Tipo)
-                    .Select(c => c.Valor)
-                    .ToList(),
-                Enderecos = f.Pessoa.Enderecos
-                    .OrderByDescending(e => e.Principal)
-                    .Select(e => $"{e.Logradouro}, {e.Numero} - {e.Bairro}, {e.Cidade}/{e.Uf}")
-                    .ToList(),
-                Ativo = f.Ativo,
-                Observacao = f.Observacao
-            })
-            .FirstOrDefaultAsync();
+            .Include(f => f.Pessoa)
+                .ThenInclude(p => p.Documento)
+            .Include(f => f.Pessoa)
+                .ThenInclude(p => p.Contatos)
+            .Include(f => f.Pessoa)
+                .ThenInclude(p => p.Enderecos)
+            .FirstOrDefaultAsync(f => f.Id == id);
 
         if (fornecedor is null)
             return NotFound();
 
-        Fornecedor = fornecedor;
+        Fornecedor = new FornecedorDetalhe
+        {
+            Id = fornecedor.Id,
+            PessoaId = fornecedor.PessoaId,
+            Nome = fornecedor.Pessoa.Nome,
+            Documento = fornecedor.Pessoa.Documento?.Numero ?? "—",
+            Contatos = fornecedor.Pessoa.Contatos
+                .OrderBy(c => c.Tipo)
+                .Select(c => c.Valor)
+                .ToList(),
+            Enderecos = fornecedor.Pessoa.Enderecos
+                .OrderByDescending(e => e.Principal)
+                .Select(e => $"{e.Logradouro}, {e.Numero} - {e.Bairro}, {e.Cidade}/{e.Uf}")
+                .ToList(),
+            Ativo = fornecedor.Ativo,
+            Observacao = fornecedor.Observacao
+        };
+
         return Page();
     }
 
