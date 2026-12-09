@@ -7,7 +7,7 @@
 <div class="page-heading">
     <div>
         <h1>Alterar usuário</h1>
-        <p>Atualize os dados cadastrais e o perfil de acesso.</p>
+        <p>Atualize os dados cadastrais, o perfil de acesso e as informações pessoais do membro.</p>
     </div>
     <a asp-page="/Equipe/Index" class="btn btn-outline-secondary">Voltar para equipe</a>
 </div>
@@ -16,7 +16,7 @@
     <header class="panel-header">
         <div>
             <h2 class="panel-title">Dados do usuário</h2>
-            <div class="panel-subtitle">As alterações serão aplicadas à conta selecionada.</div>
+            <div class="panel-subtitle">As alterações da conta serão aplicadas ao usuário selecionado.</div>
         </div>
     </header>
     <div class="p-4">
@@ -56,9 +56,16 @@
                 <button type="submit" class="btn btn-primary">Salvar alterações</button>
             </div>
         </form>
+
+        @if (Model.DadosComplementares.PessoaId > 0)
+        {
+            <hr class="my-4" />
+            <partial name="_DadosComplementaresPessoa" model="Model.DadosComplementares" />
+        }
     </div>
 </section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/dados-complementares-pessoa.js" asp-append-version="true"></script>
 }
