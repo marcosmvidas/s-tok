@@ -30,8 +30,11 @@
             <dt class="col-sm-4 mb-2">Perfil de acesso</dt>
             <dd class="col-sm-8 mb-3">@Model.Perfil</dd>
         </dl>
-        <div class="d-flex justify-content-end mt-4">
-            <a asp-page="/Equipe/Alterar" asp-route-id="@Model.Id" class="btn btn-primary">Alterar usuário</a>
+        <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+            <a asp-page="/Equipe/Registro" asp-route-pessoaId="@Model.PessoaId"
+               class="btn btn-outline-primary">Dados pessoais e complementares</a>
+            <a asp-page="/Equipe/Alterar" asp-route-id="@Model.Id"
+               class="btn btn-primary">Alterar acesso</a>
         </div>
     </div>
 </section>
