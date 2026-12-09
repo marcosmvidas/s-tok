@@ -1,0 +1,22 @@
+@page "{id:int}"
+@model s_tok.Pages.Cliente.DetalhesModel
+@{
+    ViewData["Title"] = "Detalhes do cliente";
+}
+
+<partial name="_Detail"
+         model="@(new s_tok.Pages.Shared.ResumoDetalhesModel {
+             Titulo = "Detalhes do cliente",
+             Descricao = "Dados cadastrais e informações do cliente.",
+             Id = Model.Cliente.Id.ToString(),
+             PaginaVoltar = "/Cliente/Index",
+             PaginaAlterar = "/Cliente/Alterar",
+             Campos = new List<s_tok.Pages.Shared.CampoDetalheModel> {
+                 new() { Rotulo = "Nome / Razão social", Valor = Model.Cliente.Nome },
+                 new() { Rotulo = "Documento", Valor = Model.Cliente.Documento },
+                 new() { Rotulo = "Contatos", Valor = Model.Cliente.Contatos.Count > 0 ? string.Join(", ", Model.Cliente.Contatos) : "—" },
+                 new() { Rotulo = "Endereços", Valor = Model.Cliente.Enderecos.Count > 0 ? string.Join(" | ", Model.Cliente.Enderecos) : "—" },
+                 new() { Rotulo = "Situação", Valor = Model.Cliente.Ativo ? "Ativo" : "Inativo" },
+                 new() { Rotulo = "Observações", Valor = Model.Cliente.Observacao ?? "—" }
+             }
+         })" />
