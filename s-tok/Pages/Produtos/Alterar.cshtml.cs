@@ -125,9 +125,13 @@ public class AlterarModel(S_tokDbContext context) : PageModel
 
         Fornecedores = new SelectList(
             await context.Fornecedores.AsNoTracking()
-                .Where(f => f.Ativo)
+                .Where(f => f.Ativo || f.Id == Input.FornecedorId)
                 .OrderBy(f => f.Pessoa.Nome)
-                .Select(f => new { f.Id, Nome = f.Pessoa.Nome })
+                .Select(f => new
+                {
+                    f.Id,
+                    Nome = f.Pessoa.Nome + (f.Ativo ? string.Empty : " (inativo)")
+                })
                 .ToListAsync(),
             "Id", "Nome", Input.FornecedorId);
     }
