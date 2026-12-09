@@ -48,7 +48,7 @@ public class RegistroModel(S_tokDbContext context) : PageModel
             return Page();
         }
 
-        s_tok.Models.Pessoa pessoa;
+        Pessoa pessoa;
         if (pessoaExistente)
         {
             pessoa = await context.Pessoas.FirstOrDefaultAsync(p => p.Id == Input.PessoaId!.Value)
@@ -70,7 +70,7 @@ public class RegistroModel(S_tokDbContext context) : PageModel
         }
         else
         {
-            pessoa = new s_tok.Models.Pessoa
+            pessoa = new Pessoa
             {
                 Nome = Input.Nome!.Trim(),
                 CriadoEm = DateTime.UtcNow
@@ -78,7 +78,7 @@ public class RegistroModel(S_tokDbContext context) : PageModel
             context.Pessoas.Add(pessoa);
         }
 
-        context.Clientes.Add(new s_tok.Models.Cliente
+        context.Clientes.Add(new Cliente
         {
             Pessoa = pessoa,
             Ativo = Input.Ativo,
@@ -96,21 +96,65 @@ public class RegistroModel(S_tokDbContext context) : PageModel
             return Page();
         }
 
-        TempData["Sucesso"] = "Dados principais do cliente salvos. Agora você pode incluir documento, contatos e endereços.";
+        TempData["Sucesso"] = "Dados principais do cliente salvos. Agora você pode incluir ou editar documento, contatos e endereços.";
         return RedirectToPage("/Cliente/Registro", new { pessoaId = pessoa.Id });
     }
 
     private async Task<DadosComplementaresPessoaModel> MontarDadosComplementaresAsync(
         int pessoaId, string nome, string paginaConcluir)
     {
+        var documento = await context.Documentos.AsNoTracking()
+            .Where(d => d.PessoaId == pessoaId)
+            .Select(d => new DocumentoPessoaItem
+            {
+                Id = d.Id,
+                Tipo = (int)d.Tipo,
+                TipoDescricao = d.Tipo.ToString(),
+                Numero = d.Numero
+            })
+            .FirstOrDefaultAsync();
+
+        var contatos = await context.Contatos.AsNoTracking()
+            .Where(c => c.PessoaId == pessoaId)
+            .OrderBy(c => c.Tipo)
+            .ThenBy(c => c.Id)
+            .Select(c => new ContatoPessoaItem
+            {
+                Id = c.Id,
+                Tipo = (int)c.Tipo,
+                TipoDescricao = c.Tipo.ToString(),
+                Valor = c.Valor,
+                Observacao = c.Observacao
+            })
+            .ToListAsync();
+
+        var enderecos = await context.Enderecos.AsNoTracking()
+            .Where(e => e.PessoaId == pessoaId)
+            .OrderByDescending(e => e.Principal)
+            .ThenBy(e => e.Id)
+            .Select(e => new EnderecoPessoaItem
+            {
+                Id = e.Id,
+                Logradouro = e.Logradouro,
+                Numero = e.Numero,
+                Complemento = e.Complemento,
+                Bairro = e.Bairro,
+                Cidade = e.Cidade,
+                Uf = e.Uf,
+                Cep = e.Cep,
+                Principal = e.Principal
+            })
+            .ToListAsync();
+
         return new DadosComplementaresPessoaModel
         {
             PessoaId = pessoaId,
             NomePessoa = nome,
             PaginaConcluir = paginaConcluir,
-            PossuiDocumento = await context.Documentos.AnyAsync(d => d.PessoaId == pessoaId),
-            QuantidadeContatos = await context.Contatos.CountAsync(c => c.PessoaId == pessoaId),
-            QuantidadeEnderecos = await context.Enderecos.CountAsync(e => e.PessoaId == pessoaId)
+            Documento = documento,
+            PossuiDocumento = documento is not null,
+            Contatos = contatos,
+            Enderecos = enderecos
         };
     }
 
