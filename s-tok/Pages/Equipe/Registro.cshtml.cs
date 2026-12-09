@@ -76,24 +76,72 @@ public class RegistroModel(
         if (pessoa is null)
             return NotFound();
 
-        DadosComplementares = new DadosComplementaresPessoaModel
-        {
-            PessoaId = pessoa.Id,
-            NomePessoa = pessoa.Nome,
-            PaginaConcluir = "/Equipe/Index",
-            PossuiDocumento = await context.Documentos
-                .AnyAsync(d => d.PessoaId == pessoa.Id),
-            QuantidadeContatos = await context.Contatos
-                .CountAsync(c => c.PessoaId == pessoa.Id),
-            QuantidadeEnderecos = await context.Enderecos
-                .CountAsync(e => e.PessoaId == pessoa.Id)
-        };
+        DadosComplementares = await MontarDadosComplementaresAsync(
+            pessoa.Id,
+            pessoa.Nome,
+            "/Equipe/Index");
 
         LojaEquipeId = pessoa.LojaId;
 
         await CarregarAcessoAsync(pessoa.Id);
 
         return Page();
+    }
+
+    private async Task<DadosComplementaresPessoaModel> MontarDadosComplementaresAsync(
+        int pessoaId, string nome, string paginaConcluir)
+    {
+        var documento = await context.Documentos.AsNoTracking()
+            .Where(d => d.PessoaId == pessoaId)
+            .Select(d => new DocumentoPessoaItem
+            {
+                Id = d.Id,
+                Tipo = (int)d.Tipo,
+                TipoDescricao = d.Tipo.ToString(),
+                Numero = d.Numero
+            })
+            .FirstOrDefaultAsync();
+
+        var contatos = await context.Contatos.AsNoTracking()
+            .Where(c => c.PessoaId == pessoaId)
+            .OrderBy(c => c.Tipo).ThenBy(c => c.Id)
+            .Select(c => new ContatoPessoaItem
+            {
+                Id = c.Id,
+                Tipo = (int)c.Tipo,
+                TipoDescricao = c.Tipo.ToString(),
+                Valor = c.Valor,
+                Observacao = c.Observacao
+            })
+            .ToListAsync();
+
+        var enderecos = await context.Enderecos.AsNoTracking()
+            .Where(e => e.PessoaId == pessoaId)
+            .OrderByDescending(e => e.Principal).ThenBy(e => e.Id)
+            .Select(e => new EnderecoPessoaItem
+            {
+                Id = e.Id,
+                Logradouro = e.Logradouro,
+                Numero = e.Numero,
+                Complemento = e.Complemento,
+                Bairro = e.Bairro,
+                Cidade = e.Cidade,
+                Uf = e.Uf,
+                Cep = e.Cep,
+                Principal = e.Principal
+            })
+            .ToListAsync();
+
+        return new DadosComplementaresPessoaModel
+        {
+            PessoaId = pessoaId,
+            NomePessoa = nome,
+            PaginaConcluir = paginaConcluir,
+            Documento = documento,
+            PossuiDocumento = documento is not null,
+            Contatos = contatos,
+            Enderecos = enderecos
+        };
     }
 
     private async Task CarregarAcessoAsync(int pessoaId)
