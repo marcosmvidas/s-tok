@@ -65,6 +65,8 @@ public class IndexModel : PageModel
             .Select(c => c.Value)
             .ToHashSet(StringComparer.Ordinal);
 
+        await using var transacao = await _context.Database.BeginTransactionAsync();
+
         foreach (var permissao in PermissoesSistema.Todas)
         {
             var resultado = permissoesSelecionadas.Contains(permissao)
@@ -73,6 +75,8 @@ public class IndexModel : PageModel
 
             if (!resultado.Succeeded)
             {
+                await transacao.RollbackAsync();
+
                 foreach (var erro in resultado.Errors)
                     ModelState.AddModelError(string.Empty, erro.Description);
 
@@ -83,6 +87,8 @@ public class IndexModel : PageModel
 
         if (!atuais.SetEquals(permissoesSelecionadas))
             await _userManager.UpdateSecurityStampAsync(usuario);
+
+        await transacao.CommitAsync();
 
         TempData["Sucesso"] =
             "Permissões atualizadas. O membro deverá entrar novamente no sistema para renovar suas permissões.";
