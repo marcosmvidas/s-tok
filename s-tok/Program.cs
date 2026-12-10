@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using s_tok.Data;
 using s_tok.Models;
 using s_tok.Services;
+using s_tok.Services.Autorizacao;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -44,14 +45,19 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
-// Serviço de configuração inicial
+// Serviços de aplicação e autorização
 builder.Services.AddScoped<InitialSetupService>();
+builder.Services.AddScoped<IPermissaoService, PermissaoService>();
 
 builder.Services.AddHttpClient<ICepService, CepService>(client =>
 {
     client.BaseAddress = new Uri("https://viacep.com.br/");
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+
+// Políticas de autorização baseadas em permissões individuais.
+builder.Services.AddAuthorization(options =>
+    PoliticasAutorizacao.Registrar(options));
 
 // Razor Pages: proteger o sistema por padrão
 builder.Services.AddRazorPages(options =>
