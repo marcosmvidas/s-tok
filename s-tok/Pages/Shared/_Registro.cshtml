@@ -92,6 +92,7 @@ else
     <link rel="stylesheet"
           href="~/css/formulario-protegido.css"
           asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 }
 
 @section Scripts {
@@ -101,4 +102,5 @@ else
         <script src="~/js/dados-complementares-pessoa.js" asp-append-version="true"></script>
         <script src="~/js/site.js" asp-append-version="true "></script>
     }
+    @await RenderSectionAsync("Scripts", required: false)
 }
