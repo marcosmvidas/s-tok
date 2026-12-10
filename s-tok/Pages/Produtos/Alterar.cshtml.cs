@@ -162,17 +162,20 @@ public class AlterarModel(S_tokDbContext context) : PageModel
         public string UnidadeBase { get; set; } = "UN";
 
         [Range(typeof(decimal), "0", "9999999999999999.99",
-            ErrorMessage = "O preço de custo não pode ser negativo.")]
+            ErrorMessage = "O preço de custo não pode ser negativo.",
+            ParseLimitsInInvariantCulture = true)]
         [Display(Name = "Preço de custo")]
         public decimal PrecoCusto { get; set; }
 
         [Range(typeof(decimal), "0", "9999999999999999.99",
-            ErrorMessage = "O preço de venda não pode ser negativo.")]
+            ErrorMessage = "O preço de venda não pode ser negativo.",
+            ParseLimitsInInvariantCulture = true)]
         [Display(Name = "Preço de venda")]
         public decimal PrecoVenda { get; set; }
 
         [Range(typeof(decimal), "0", "9999999999999999.999",
-            ErrorMessage = "O estoque mínimo não pode ser negativo.")]
+            ErrorMessage = "O estoque mínimo não pode ser negativo.",
+            ParseLimitsInInvariantCulture = true)]
         [Display(Name = "Estoque mínimo")]
         public decimal EstoqueMinimo { get; set; }
 
