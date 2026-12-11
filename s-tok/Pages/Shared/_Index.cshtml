@@ -4,12 +4,12 @@
 {
     <partial name="_CabecalhoPagina"
         model="@(new s_tok.Pages.Shared.CabecalhoPaginaModel
-        {   
+        {
             Titulo = Model.Titulo,
             Descricao = Model.Descricao,
             PaginaNovo = Model.PaginaNovo,
             TextoBotaoNovo = Model.TextoBotaoNovo
-        })" 
+        })"
     />
 }
 
@@ -21,7 +21,8 @@
         !string.IsNullOrWhiteSpace(Model.PaginaDetalhes)
         || !string.IsNullOrWhiteSpace(Model.PaginaAlterar)
         || !string.IsNullOrWhiteSpace(Model.PaginaExcluir)
-        || !string.IsNullOrWhiteSpace(Model.PaginaAcao);
+        || !string.IsNullOrWhiteSpace(Model.PaginaAcao)
+        || !string.IsNullOrWhiteSpace(Model.AcaoModalId);
 
     var primeiroRegistro = paginacao.TotalRegistros == 0
         ? 0
@@ -138,7 +139,10 @@
                                                      TextoExcluir = Model.TextoExcluir,
                                                      PaginaAcao = Model.PaginaAcao,
                                                      TextoAcao = Model.TextoAcao,
-                                                     ClasseAcao = Model.ClasseAcao
+                                                     ClasseAcao = Model.ClasseAcao,
+                                                     AcaoModalId = Model.AcaoModalId,
+                                                     TextoAcaoModal = Model.TextoAcaoModal,
+                                                     ClasseAcaoModal = Model.ClasseAcaoModal
                                                  })" />
                                     </div>
                                 </td>
