@@ -173,9 +173,9 @@
     </div>
 }
 
-@if (!string.IsNullOrWhiteSpace(modalAbrirId))
-{
-    @section Scripts {
+@section Scripts {
+    @if (!string.IsNullOrWhiteSpace(modalAbrirId))
+    {
         <script>
             document.addEventListener("DOMContentLoaded", () => {
                 const modalElement = document.getElementById(
