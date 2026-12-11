@@ -33,6 +33,10 @@ public sealed class GridListagemModel
     public string? TextoAcao { get; set; }
     public string ClasseAcao { get; set; } = "btn btn-primary btn-sm";
 
+    public string? AcaoModalId { get; set; }
+    public string? TextoAcaoModal { get; set; }
+    public string ClasseAcaoModal { get; set; } = "btn btn-outline-primary btn-sm";
+
     public string TextoDetalhes { get; set; } = "Detalhes";
     public string TextoAlterar { get; set; } = "Alterar";
     public string TextoExcluir { get; set; } = "Excluir";
