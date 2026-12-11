@@ -48,7 +48,7 @@ public class RegistroModel(S_tokDbContext context) : PageModel
             return Page();
         }
 
-        s_tok.Models.Pessoa pessoa;
+        Pessoa pessoa;
         if (pessoaExistente)
         {
             pessoa = await context.Pessoas.FirstOrDefaultAsync(p => p.Id == Input.PessoaId!.Value)
@@ -70,7 +70,7 @@ public class RegistroModel(S_tokDbContext context) : PageModel
         }
         else
         {
-            pessoa = new s_tok.Models.Pessoa
+            pessoa = new Pessoa
             {
                 Nome = Input.Nome!.Trim(),
                 CriadoEm = DateTime.UtcNow
@@ -78,7 +78,7 @@ public class RegistroModel(S_tokDbContext context) : PageModel
             context.Pessoas.Add(pessoa);
         }
 
-        context.Clientes.Add(new s_tok.Models.Cliente
+        context.Clientes.Add(new Cliente
         {
             Pessoa = pessoa,
             Ativo = Input.Ativo,
