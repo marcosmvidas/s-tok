@@ -1,10 +1,10 @@
 @model s_tok.Pages.Shared.AcoesListagemModel
 
 @{
-    var parametroRota = string.IsNullOrWhiteSpace(Model.ParametroRota) 
-        ? "id" 
+    var parametroRota = string.IsNullOrWhiteSpace(Model.ParametroRota)
+        ? "id"
         : Model.ParametroRota;
-    
+
     var rota = new Dictionary<string, string>
     {
         [parametroRota] = Model.Id
@@ -63,6 +63,17 @@
            class="@Model.ClasseAcao">
             @Model.TextoAcao
         </a>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.AcaoModalId))
+    {
+        <button type="button"
+                class="@Model.ClasseAcaoModal"
+                data-bs-toggle="modal"
+                data-bs-target="#@(Model.AcaoModalId)-@Model.Id"
+                aria-label="@Model.TextoAcaoModal para @Model.NomeRegistro">
+            @Model.TextoAcaoModal
+        </button>
     }
 
 </div>
