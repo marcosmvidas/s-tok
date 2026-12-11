@@ -113,7 +113,21 @@ public class IndexModel : PageModel
         }
 
         if (!atuais.SetEquals(permissoesSelecionadas))
-            await _userManager.UpdateSecurityStampAsync(usuario);
+        {
+            var resultadoStamp = await _userManager.UpdateSecurityStampAsync(usuario);
+
+            if (!resultadoStamp.Succeeded)
+            {
+                await transacao.RollbackAsync();
+
+                foreach (var erro in resultadoStamp.Errors)
+                    ModelState.AddModelError(string.Empty, erro.Description);
+
+                await CarregarPaginaAsync(pagina, busca);
+                ViewData["ModalAbrirId"] = $"modalPermissoes-{identityUserId}";
+                return Page();
+            }
+        }
 
         await transacao.CommitAsync();
 
@@ -137,12 +151,14 @@ public class IndexModel : PageModel
 
         if (!string.IsNullOrWhiteSpace(Busca))
         {
-            var termo = Busca;
+            var termo = Busca.ToLowerInvariant();
 
             consulta = consulta.Where(u =>
-                u.NomeCompleto.Contains(termo) ||
-                (u.IdentityUser.Email != null && u.IdentityUser.Email.Contains(termo)) ||
-                (u.IdentityUser.UserName != null && u.IdentityUser.UserName.Contains(termo)));
+                u.NomeCompleto.ToLower().Contains(termo) ||
+                (u.IdentityUser.Email != null &&
+                    u.IdentityUser.Email.ToLower().Contains(termo)) ||
+                (u.IdentityUser.UserName != null &&
+                    u.IdentityUser.UserName.ToLower().Contains(termo)));
         }
 
         var consultaListagem = consulta
