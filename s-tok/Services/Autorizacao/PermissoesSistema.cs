@@ -11,13 +11,21 @@ public static class PermissoesSistema
     public const string CaixaAprovarSangria = "Caixa.AprovarSangria";
     public const string EstoqueAjustar = "Estoque.Ajustar";
 
-    public static IReadOnlyCollection<string> Todas { get; } =
+    public sealed record Definicao(
+        string Codigo,
+        string Modulo,
+        string Descricao);
+
+    public static IReadOnlyList<Definicao> Catalogo { get; } =
     [
-        VendasCancelar,
-        VendasAprovarCancelamento,
-        VendasDevolver,
-        CaixaRealizarSangria,
-        CaixaAprovarSangria,
-        EstoqueAjustar
+        new(VendasCancelar, "Vendas", "Solicitar cancelamento de venda"),
+        new(VendasAprovarCancelamento, "Vendas", "Aprovar cancelamento de venda"),
+        new(VendasDevolver, "Vendas", "Autorizar devolução"),
+        new(CaixaRealizarSangria, "Caixa", "Realizar sangria"),
+        new(CaixaAprovarSangria, "Caixa", "Aprovar sangria"),
+        new(EstoqueAjustar, "Estoque", "Ajustar estoque")
     ];
+
+    public static IReadOnlyCollection<string> Todas { get; } =
+        Catalogo.Select(permissao => permissao.Codigo).ToArray();
 }
