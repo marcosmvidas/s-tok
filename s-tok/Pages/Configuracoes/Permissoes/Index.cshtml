@@ -1,13 +1,15 @@
 @page
 @model s_tok.Pages.Configuracoes.Permissoes.IndexModel
+
 @{
     ViewData["Title"] = "Permissões da equipe";
+    var modalAbrirId = ViewData["ModalAbrirId"] as string;
 }
 
 <div class="page-heading">
     <div>
         <h1>Permissões da equipe</h1>
-        <p>Defina quais operações cada membro pode executar ou aprovar no S-TOK.</p>
+        <p>Consulte os membros e configure quais operações cada um pode executar no S-TOK.</p>
     </div>
 </div>
 
@@ -23,50 +25,166 @@
     no sistema para renovar as permissões da sessão.
 </div>
 
-@if (Model.Membros.Count == 0)
+<form method="get" class="content-panel p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-8 col-lg-6">
+            <label for="buscaMembro" class="form-label">Pesquisar membro</label>
+            <input id="buscaMembro"
+                   name="busca"
+                   value="@Model.Busca"
+                   class="form-control"
+                   placeholder="Nome, e-mail ou usuário"
+                   maxlength="150" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">
+                Pesquisar
+            </button>
+            @if (!string.IsNullOrWhiteSpace(Model.Busca))
+            {
+                <a asp-page="/Configuracoes/Permissoes/Index"
+                   class="btn btn-outline-secondary">
+                    Limpar
+                </a>
+            }
+        </div>
+    </div>
+</form>
+
+<partial name="_Index" model="Model.Grid" />
+
+@foreach (var membro in Model.Membros)
 {
-    <section class="content-panel p-4">
-        Nenhum membro ativo com acesso ao sistema foi encontrado.
-    </section>
-}
-else
-{
-    @foreach (var membro in Model.Membros)
-    {
-        <section class="content-panel mb-4">
-            <header class="panel-header">
-                <div>
-                    <h2 class="panel-title">@membro.NomeCompleto</h2>
-                    <div class="panel-subtitle">@membro.Email · Perfil: @membro.Perfil</div>
-                </div>
-            </header>
-            <div class="p-4">
-                <form method="post" asp-page-handler="Salvar">
-                    <input type="hidden" name="identityUserId" value="@membro.IdentityUserId" />
-                    <div class="row g-3">
-                        @foreach (var permissao in membro.Permissoes)
-                        {
-                            <div class="col-12 col-md-6">
-                                <div class="form-check">
-                                    <input class="form-check-input"
-                                           type="checkbox"
-                                           name="permissoes"
-                                           value="@permissao.Codigo"
-                                           id="@(membro.IdentityUserId + "_" + permissao.Codigo.Replace(".", "_"))"
-                                           checked="@permissao.Concedida" />
-                                    <label class="form-check-label"
-                                           for="@(membro.IdentityUserId + "_" + permissao.Codigo.Replace(".", "_"))">
-                                        @permissao.Descricao
-                                    </label>
-                                </div>
-                            </div>
-                        }
+    var grupos = membro.Permissoes
+        .GroupBy(p => p.Modulo)
+        .ToList();
+
+    var accordionId = $"accordionPermissoes-{membro.IdentityUserId}";
+
+    <div class="modal fade"
+         id="modalPermissoes-@membro.IdentityUserId"
+         tabindex="-1"
+         aria-labelledby="modalPermissoesTitulo-@membro.IdentityUserId"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="modalPermissoesTitulo-@membro.IdentityUserId">
+                            Permissões do membro
+                        </h5>
+                        <div class="small text-muted mt-1">
+                            @membro.NomeCompleto · @membro.Email · @membro.Perfil
+                        </div>
                     </div>
-                    <div class="d-flex justify-content-end mt-4">
-                        <button type="submit" class="btn btn-primary">Salvar permissões</button>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Fechar"></button>
+                </div>
+
+                <form method="post"
+                      asp-page-handler="Salvar"
+                      asp-route-pagina="@Model.Paginacao.PaginaAtual"
+                      asp-route-busca="@Model.Busca">
+
+                    <input type="hidden"
+                           name="identityUserId"
+                           value="@membro.IdentityUserId" />
+
+                    <div class="modal-body">
+                        <p class="text-muted small mb-3">
+                            Selecione as operações que este membro poderá executar.
+                            As alterações serão aplicadas somente após salvar.
+                        </p>
+
+                        <div class="accordion" id="@accordionId">
+                            @for (var indice = 0; indice < grupos.Count; indice++)
+                            {
+                                var grupo = grupos[indice];
+                                var itemId = $"{accordionId}-item-{indice}";
+                                var cabecalhoId = $"{itemId}-cabecalho";
+                                var painelId = $"{itemId}-painel";
+                                var expandido = indice == 0;
+
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="@cabecalhoId">
+                                        <button class="accordion-button @(expandido ? "" : "collapsed")"
+                                                type="button"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#@painelId"
+                                                aria-expanded="@(expandido ? "true" : "false")"
+                                                aria-controls="@painelId">
+                                            <span class="fw-semibold">@grupo.Key</span>
+                                            <span class="badge text-bg-light ms-3">
+                                                @grupo.Count(p => p.Concedida) / @grupo.Count()
+                                            </span>
+                                        </button>
+                                    </h2>
+
+                                    <div id="@painelId"
+                                         class="accordion-collapse collapse @(expandido ? "show" : "")"
+                                         aria-labelledby="@cabecalhoId"
+                                         data-bs-parent="#@accordionId">
+                                        <div class="accordion-body">
+                                            <div class="row g-3">
+                                                @foreach (var permissao in grupo)
+                                                {
+                                                    var permissaoId = $"{membro.IdentityUserId}_{permissao.Codigo.Replace(".", "_")}";
+
+                                                    <div class="col-12 col-md-6">
+                                                        <div class="form-check form-switch">
+                                                            <input class="form-check-input"
+                                                                   type="checkbox"
+                                                                   role="switch"
+                                                                   name="permissoes"
+                                                                   value="@permissao.Codigo"
+                                                                   id="@permissaoId"
+                                                                   checked="@permissao.Concedida" />
+                                                            <label class="form-check-label"
+                                                                   for="@permissaoId">
+                                                                @permissao.Descricao
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                data-bs-dismiss="modal">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            Salvar permissões
+                        </button>
                     </div>
                 </form>
             </div>
-        </section>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(modalAbrirId))
+{
+    @section Scripts {
+        <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                const modalElement = document.getElementById(
+                    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(modalAbrirId)));
+
+                if (modalElement) {
+                    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+                }
+            });
+        </script>
     }
 }
