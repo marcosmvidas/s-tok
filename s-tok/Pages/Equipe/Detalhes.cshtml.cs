@@ -20,7 +20,7 @@ namespace s_tok.Pages.Equipe
         }
 
         public string Id { get; private set; } = string.Empty;
-        public int PessoaId { get; private set; }
+        public int? PessoaId { get; private set; }
         public string NomeCompleto { get; private set; } = string.Empty;
         public string Email { get; private set; } = string.Empty;
         public string Username { get; private set; } = string.Empty;

@@ -49,7 +49,7 @@ public class DadosComplementaresModel(S_tokDbContext context) : PageModel
 
         if (documento is null)
         {
-            documento = new Documento { PessoaId = input.PessoaId };
+            documento = new s_tok.Models.Documento { PessoaId = input.PessoaId };
             context.Documentos.Add(documento);
         }
 
@@ -91,7 +91,7 @@ public class DadosComplementaresModel(S_tokDbContext context) : PageModel
 
         if (contato is null)
         {
-            contato = new Contato { PessoaId = input.PessoaId };
+            contato = new s_tok.Models.Contato { PessoaId = input.PessoaId };
             context.Contatos.Add(contato);
         }
 
@@ -140,7 +140,7 @@ public class DadosComplementaresModel(S_tokDbContext context) : PageModel
 
         if (endereco is null)
         {
-            endereco = new Endereco { PessoaId = input.PessoaId };
+            endereco = new s_tok.Models.Endereco { PessoaId = input.PessoaId };
             context.Enderecos.Add(endereco);
         }
 

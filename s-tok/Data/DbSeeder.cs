@@ -46,7 +46,14 @@ namespace s_tok.Data
 
             Console.WriteLine(
                 $"Banco utilizado: {db.Database.GetDbConnection().DataSource}");
+            var conexao = db.Database.GetDbConnection();
+            var caminhoBanco = Path.GetFullPath(conexao.DataSource);
 
+            Console.WriteLine("=== DIAGNÓSTICO DO SQLITE ===");
+            Console.WriteLine($"Data Source: {conexao.DataSource}");
+            Console.WriteLine($"Caminho absoluto: {caminhoBanco}");
+            Console.WriteLine($"Arquivo existe: {File.Exists(caminhoBanco)}");
+            Console.WriteLine($"Diretório existe: {Directory.Exists(Path.GetDirectoryName(caminhoBanco))}");
             if (!await db.Database.CanConnectAsync())
             {
                 throw new InvalidOperationException(
