@@ -124,8 +124,6 @@ public class MovimentacoesModel : PageModel
         if (idsSessoes.Count == 0)
             return;
 
-        var cultura = CultureInfo.GetCultureInfo("pt-BR");
-
         Movimentacoes = await _context.MovimentacoesCaixa
             .AsNoTracking()
             .Where(x => idsSessoes.Contains(x.CaixaSessaoId))
