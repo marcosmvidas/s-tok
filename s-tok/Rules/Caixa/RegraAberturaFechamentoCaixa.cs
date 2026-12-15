@@ -48,7 +48,7 @@ public sealed class RegraAberturaFechamentoCaixa
             return ResultadoRegra.Reprovado(
                 "Informe o motivo da diferença encontrada no fechamento.");
 
-        if (motivoFechamento?.Trim().Length > 250)
+        if (motivoFechamento is not null && motivoFechamento.Trim().Length > 250)
             return ResultadoRegra.Reprovado(
                 "O motivo do fechamento deve possuir no máximo 250 caracteres.");
 
