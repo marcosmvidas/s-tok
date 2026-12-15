@@ -150,7 +150,7 @@ else
                                             <td class="text-nowrap">
                                                 @item.DataHora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
                                             </td>
-                                            <td>@Model.GetType()</td>
+                                            <td>@s_tok.Pages.Caixa.MovimentacoesModel.NomeTipo(item.Tipo)</td>
                                             <td>@item.Loja</td>
                                             <td>@item.Motivo</td>
                                             <td>@item.Responsavel</td>
