@@ -4,6 +4,7 @@ using s_tok.Data;
 using s_tok.Models;
 using s_tok.Services;
 using s_tok.Services.Autorizacao;
+using s_tok.Rules.Caixa;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +49,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 // Serviços de aplicação e autorização
 builder.Services.AddScoped<InitialSetupService>();
 builder.Services.AddScoped<IPermissaoService, PermissaoService>();
+builder.Services.AddScoped<RegraMovimentacaoCaixa>();
+builder.Services.AddScoped<CaixaService>();
 
 builder.Services.AddHttpClient<ICepService, CepService>(client =>
 {
