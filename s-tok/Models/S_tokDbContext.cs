@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace s_tok.Models
@@ -174,6 +175,36 @@ namespace s_tok.Models
             });
 
             // ---------- PDV ----------
+            b.Entity<CaixaSessao>(e =>
+            {
+                e.Property(x => x.AbertoPorIdentityUserId)
+                    .IsRequired()
+                    .HasMaxLength(450);
+
+                e.Property(x => x.FechadoPorIdentityUserId)
+                    .HasMaxLength(450);
+
+                e.Property(x => x.MotivoFechamento)
+                    .HasMaxLength(250);
+
+                e.HasOne<IdentityUser>()
+                    .WithMany()
+                    .HasForeignKey(x => x.AbertoPorIdentityUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne<IdentityUser>()
+                    .WithMany()
+                    .HasForeignKey(x => x.FechadoPorIdentityUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // O banco garante que um operador não tenha duas sessões abertas.
+                e.HasIndex(x => x.EquipeId)
+                    .IsUnique()
+                    .HasFilter("\"FechadoEm\" IS NULL");
+
+                e.HasIndex(x => new { x.LojaId, x.AbertoEm });
+            });
+
             b.Entity<MovimentacaoCaixa>(e =>
             {
                 e.Property(x => x.Valor).HasPrecision(18, 2);
