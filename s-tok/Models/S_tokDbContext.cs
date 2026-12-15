@@ -32,6 +32,7 @@ namespace s_tok.Models
 
         // PDV
         public DbSet<CaixaSessao> CaixaSessoes { get; set; }
+        public DbSet<MovimentacaoCaixa> MovimentacoesCaixa { get; set; }
         public DbSet<Venda> Vendas { get; set; }
         public DbSet<VendaItem> VendaItens { get; set; }
         public DbSet<VendaPagamento> VendaPagamentos { get; set; }
@@ -173,6 +174,25 @@ namespace s_tok.Models
             });
 
             // ---------- PDV ----------
+            b.Entity<MovimentacaoCaixa>(e =>
+            {
+                e.Property(x => x.Valor).HasPrecision(18, 2);
+                e.Property(x => x.Motivo).IsRequired().HasMaxLength(250);
+
+                e.HasOne(x => x.CaixaSessao)
+                    .WithMany(x => x.Movimentacoes)
+                    .HasForeignKey(x => x.CaixaSessaoId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.Responsavel)
+                    .WithMany()
+                    .HasForeignKey(x => x.ResponsavelIdentityUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasIndex(x => new { x.CaixaSessaoId, x.DataHora });
+                e.HasIndex(x => x.ResponsavelIdentityUserId);
+            });
+
             b.Entity<Venda>(e =>
             {
                 e.HasIndex(x => new { x.LojaId, x.Numero }).IsUnique();
