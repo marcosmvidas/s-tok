@@ -1,4 +1,4 @@
-using System.Globalization;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -166,12 +166,18 @@ public class MovimentacoesModel : PageModel
 
     public sealed class EntradaMovimentacao
     {
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione uma sessão de caixa válida.")]
         public int CaixaSessaoId { get; set; }
 
+        [EnumDataType(typeof(TipoMovimentacaoCaixa))]
         public TipoMovimentacaoCaixa Tipo { get; set; }
 
+        [Range(typeof(decimal), "0.01", "999999999999.99",
+            ErrorMessage = "Informe um valor maior que zero.")]
         public decimal Valor { get; set; }
 
+        [Required(ErrorMessage = "Informe o motivo da movimentação.")]
+        [StringLength(250, ErrorMessage = "O motivo deve ter no máximo 250 caracteres.")]
         public string Motivo { get; set; } = string.Empty;
     }
 
