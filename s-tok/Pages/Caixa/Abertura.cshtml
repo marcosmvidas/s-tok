@@ -32,6 +32,10 @@ else
         <div class="col-12 col-xl-7">
             <section class="card border-0 shadow-sm">
                 <div class="card-body p-4">
+                    <div asp-validation-summary="ModelOnly"
+                         class="alert alert-danger"
+                         role="alert"></div>
+
                     @if (Model.PossuiSessaoAberta)
                     {
                         <div class="d-flex align-items-center gap-2 mb-3">
@@ -68,10 +72,6 @@ else
                         </p>
 
                         <form method="post" asp-page-handler="Abrir">
-                            <div asp-validation-summary="ModelOnly"
-                                 class="alert alert-danger"
-                                 role="alert"></div>
-
                             <div class="mb-4">
                                 <label asp-for="Entrada.ValorAbertura" class="form-label">
                                     Valor inicial em dinheiro
