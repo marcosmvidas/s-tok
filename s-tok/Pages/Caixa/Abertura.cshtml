@@ -1,0 +1,115 @@
+@page
+@model s_tok.Pages.Caixa.AberturaModel
+
+@{
+    ViewData["Title"] = "Abertura do caixa";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Abertura do caixa</h1>
+        <p>Inicie sua sessão de trabalho informando o valor disponível na gaveta.</p>
+    </div>
+</div>
+
+<partial name="_AlertasTempData" />
+
+@if (!Model.PossuiVinculoEquipe)
+{
+    <div class="alert alert-warning" role="alert">
+        Seu usuário não possui um vínculo ativo com a equipe. Procure um administrador.
+    </div>
+}
+else if (!Model.LojaAtiva)
+{
+    <div class="alert alert-warning" role="alert">
+        A equipe não está vinculada a uma loja ativa. Solicite a regularização do cadastro antes de abrir o caixa.
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-12 col-xl-7">
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    @if (Model.PossuiSessaoAberta)
+                    {
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <span class="badge text-bg-success">Caixa aberto</span>
+                            <span class="text-secondary small">Você já possui uma sessão em andamento.</span>
+                        </div>
+
+                        <h2 class="h5 mb-3">Sessão atual</h2>
+
+                        <dl class="row mb-4">
+                            <dt class="col-sm-5 text-secondary fw-normal">Loja</dt>
+                            <dd class="col-sm-7 fw-semibold">@Model.NomeLoja</dd>
+
+                            <dt class="col-sm-5 text-secondary fw-normal">Aberto em</dt>
+                            <dd class="col-sm-7">
+                                @Model.AbertoEm?.ToLocalTime().ToString("dd/MM/yyyy 'às' HH:mm")
+                            </dd>
+
+                            <dt class="col-sm-5 text-secondary fw-normal">Valor de abertura</dt>
+                            <dd class="col-sm-7 fw-semibold">
+                                @Model.ValorAberturaAtual?.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))
+                            </dd>
+                        </dl>
+
+                        <a asp-page="/Caixa/Movimentacoes" class="btn btn-primary">
+                            Ir para movimentações do caixa
+                        </a>
+                    }
+                    else
+                    {
+                        <h2 class="h5 mb-1">Nova sessão de caixa</h2>
+                        <p class="text-secondary small mb-4">
+                            Loja vinculada: <strong>@Model.NomeLoja</strong>
+                        </p>
+
+                        <form method="post" asp-page-handler="Abrir">
+                            <div asp-validation-summary="ModelOnly"
+                                 class="alert alert-danger"
+                                 role="alert"></div>
+
+                            <div class="mb-4">
+                                <label asp-for="Entrada.ValorAbertura" class="form-label">
+                                    Valor inicial em dinheiro
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R$</span>
+                                    <input asp-for="Entrada.ValorAbertura"
+                                           class="form-control"
+                                           type="number"
+                                           min="0"
+                                           step="0.01"
+                                           inputmode="decimal"
+                                           required />
+                                </div>
+                                <span asp-validation-for="Entrada.ValorAbertura"
+                                      class="text-danger small"></span>
+                                <div class="form-text">
+                                    Informe o dinheiro físico que estará disponível no início do expediente.
+                                    Se não houver valor inicial, informe 0,00.
+                                </div>
+                            </div>
+
+                            <div class="alert alert-info small" role="note">
+                                A abertura será registrada com seu usuário e horário. Depois de aberta,
+                                a sessão não poderá ser substituída por outra até o fechamento.
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">
+                                Abrir caixa
+                            </button>
+                        </form>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
