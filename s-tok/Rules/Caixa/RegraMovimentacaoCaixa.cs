@@ -1,5 +1,6 @@
 using s_tok.Models;
 using s_tok.Models.Enums;
+using s_tok.Rules;
 
 namespace s_tok.Rules.Caixa;
 
