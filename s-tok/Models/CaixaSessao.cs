@@ -13,5 +13,7 @@ namespace s_tok.Models
         public decimal ValorAbertura { get; set; }
         public DateTime? FechadoEm { get; set; }
         public decimal? ValorFechamento { get; set; }
+
+        public ICollection<MovimentacaoCaixa> Movimentacoes { get; set; } = new List<MovimentacaoCaixa>();
     }
 }
