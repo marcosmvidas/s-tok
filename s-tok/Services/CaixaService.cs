@@ -50,7 +50,7 @@ public sealed class CaixaService
             .Select(x => new { x.PessoaId })
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (!usuarioEquipe?.PessoaId.HasValue ?? true)
+        if (usuarioEquipe is null || !usuarioEquipe.PessoaId.HasValue)
             return ResultadoOperacao<int>.Falhou(
                 "O usuário não está vinculado a uma pessoa da equipe.");
 
