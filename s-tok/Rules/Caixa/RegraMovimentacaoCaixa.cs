@@ -27,6 +27,10 @@ public sealed class RegraMovimentacaoCaixa
             return ResultadoRegra.Reprovado(
                 "O valor da movimentação deve ser maior que zero.");
 
+        if (valor != decimal.Round(valor, 2, MidpointRounding.AwayFromZero))
+            return ResultadoRegra.Reprovado(
+                "O valor deve possuir no máximo duas casas decimais.");
+
         if (string.IsNullOrWhiteSpace(motivo))
             return ResultadoRegra.Reprovado(
                 "Informe o motivo da movimentação.");
