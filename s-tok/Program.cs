@@ -50,6 +50,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<InitialSetupService>();
 builder.Services.AddScoped<IPermissaoService, PermissaoService>();
 builder.Services.AddScoped<RegraMovimentacaoCaixa>();
+builder.Services.AddScoped<RegraAberturaFechamentoCaixa>();
 builder.Services.AddScoped<CaixaService>();
 
 builder.Services.AddHttpClient<ICepService, CepService>(client =>
