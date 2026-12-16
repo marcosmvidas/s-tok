@@ -147,7 +147,7 @@ public sealed class CaixaService
             return ResultadoOperacao<int>.Falhou(
                 "Informe a justificativa para a divergência encontrada na abertura.");
 
-        if (motivoDivergencia?.Trim().Length > 250)
+        if (motivoDivergencia?.Trim().Length is > 250)
             return ResultadoOperacao<int>.Falhou(
                 "A justificativa deve possuir no máximo 250 caracteres.");
 
