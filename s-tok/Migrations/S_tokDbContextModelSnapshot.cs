@@ -241,11 +241,32 @@ namespace s_tok.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("FundoEntregueEm")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("LojaId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("MotivoDivergenciaAbertura")
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("MotivoFechamento")
                         .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PontoVendaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ResponsavelEntregaIdentityUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SaldoAnteriorConferido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SaldoAnteriorEsperado")
+                        .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal?>("SaldoEsperadoFechamento")
@@ -260,6 +281,14 @@ namespace s_tok.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("ValorFundoConferido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ValorFundoEntregue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AbertoPorIdentityUserId");
@@ -270,7 +299,15 @@ namespace s_tok.Migrations
 
                     b.HasIndex("FechadoPorIdentityUserId");
 
+                    b.HasIndex("PontoVendaId")
+                        .IsUnique()
+                        .HasFilter("\"PontoVendaId\" IS NOT NULL AND \"FechadoEm\" IS NULL");
+
+                    b.HasIndex("ResponsavelEntregaIdentityUserId");
+
                     b.HasIndex("LojaId", "AbertoEm");
+
+                    b.HasIndex("PontoVendaId", "AbertoEm");
 
                     b.ToTable("CaixaSessoes");
                 });
@@ -845,6 +882,38 @@ namespace s_tok.Migrations
                     b.ToTable("PlanoContas");
                 });
 
+            modelBuilder.Entity("s_tok.Models.PontoVenda", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LojaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId", "Ativo");
+
+                    b.HasIndex("LojaId", "Codigo")
+                        .IsUnique();
+
+                    b.ToTable("PontosVenda");
+                });
+
             modelBuilder.Entity("s_tok.Models.Produto", b =>
                 {
                     b.Property<int>("Id")
@@ -1163,9 +1232,23 @@ namespace s_tok.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("s_tok.Models.PontoVenda", "PontoVenda")
+                        .WithMany("CaixaSessoes")
+                        .HasForeignKey("PontoVendaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "ResponsavelEntrega")
+                        .WithMany()
+                        .HasForeignKey("ResponsavelEntregaIdentityUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Equipe");
 
                     b.Navigation("Loja");
+
+                    b.Navigation("PontoVenda");
+
+                    b.Navigation("ResponsavelEntrega");
                 });
 
             modelBuilder.Entity("s_tok.Models.Cliente", b =>
@@ -1425,6 +1508,17 @@ namespace s_tok.Migrations
                     b.Navigation("Pai");
                 });
 
+            modelBuilder.Entity("s_tok.Models.PontoVenda", b =>
+                {
+                    b.HasOne("s_tok.Models.Loja", "Loja")
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Loja");
+                });
+
             modelBuilder.Entity("s_tok.Models.Produto", b =>
                 {
                     b.HasOne("s_tok.Models.Categoria", "Categoria")
@@ -1579,6 +1673,11 @@ namespace s_tok.Migrations
             modelBuilder.Entity("s_tok.Models.PlanoConta", b =>
                 {
                     b.Navigation("Filhos");
+                });
+
+            modelBuilder.Entity("s_tok.Models.PontoVenda", b =>
+                {
+                    b.Navigation("CaixaSessoes");
                 });
 
             modelBuilder.Entity("s_tok.Models.Produto", b =>
