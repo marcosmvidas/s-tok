@@ -31,60 +31,152 @@ public sealed class CaixaService
     }
 
     public async Task<ResultadoOperacao<int>> AbrirCaixaAsync(
-        decimal valorAbertura,
+        int pontoVendaId,
+        decimal saldoAnteriorConferido,
+        decimal valorFundoEntregue,
+        decimal valorFundoConferido,
+        string responsavelEntregaIdentityUserId,
+        string? motivoDivergencia,
         string identityUserId,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(identityUserId))
             return ResultadoOperacao<int>.Falhou(
-                "Não foi possível identificar o usuário responsável.");
+                "Não foi possível identificar o operador responsável.");
 
-        var usuario = await _userManager.FindByIdAsync(identityUserId);
-        if (usuario is null)
-            return ResultadoOperacao<int>.Falhou("Usuário responsável não encontrado.");
-
-        var validacao = _regraAberturaFechamento.ValidarAbertura(valorAbertura);
-        if (!validacao.Permitido)
-            return ResultadoOperacao<int>.Falhou(
-                validacao.Motivo ?? "Valor de abertura inválido.");
+        var operador = await _userManager.FindByIdAsync(identityUserId);
+        if (operador is null)
+            return ResultadoOperacao<int>.Falhou("Operador não encontrado.");
 
         var vinculo = await ObterVinculoEquipeAsync(identityUserId, cancellationToken);
-        if (vinculo is null)
+        if (vinculo is null || !vinculo.LojaId.HasValue)
             return ResultadoOperacao<int>.Falhou(
-                "O usuário não possui vínculo ativo com uma equipe.");
+                "O operador não possui vínculo ativo com uma loja.");
 
-        if (!vinculo.LojaId.HasValue)
+        var responsavelEntrega = await _userManager.FindByIdAsync(
+            responsavelEntregaIdentityUserId);
+
+        if (responsavelEntrega is null)
             return ResultadoOperacao<int>.Falhou(
-                "A equipe não está vinculada a uma loja.");
+                "Selecione um responsável válido pela entrega do fundo.");
 
-        var lojaAtiva = await _context.Lojas
-            .AsNoTracking()
-            .AnyAsync(x => x.Id == vinculo.LojaId.Value && x.Ativa, cancellationToken);
+        var responsavelAutorizado =
+            await _userManager.IsInRoleAsync(responsavelEntrega, "Admin")
+            || await _userManager.IsInRoleAsync(responsavelEntrega, "SuperAdmin");
 
-        if (!lojaAtiva)
+        if (!responsavelAutorizado)
             return ResultadoOperacao<int>.Falhou(
-                "A loja vinculada à equipe não está ativa.");
+                "O responsável pela entrega deve possuir perfil Admin ou SuperAdmin.");
 
-        // A transação serializável e o índice único filtrado protegem contra
-        // duas aberturas concorrentes para o mesmo operador.
+        if (pontoVendaId <= 0
+            || saldoAnteriorConferido < 0
+            || valorFundoEntregue < 0
+            || valorFundoConferido < 0)
+            return ResultadoOperacao<int>.Falhou(
+                "Informe um PDV e valores de conferência válidos.");
+
+        var valores = new[]
+        {
+            saldoAnteriorConferido,
+            valorFundoEntregue,
+            valorFundoConferido
+        };
+
+        if (valores.Any(x => x != decimal.Round(
+            x, 2, MidpointRounding.AwayFromZero)))
+            return ResultadoOperacao<int>.Falhou(
+                "Os valores da abertura devem possuir no máximo duas casas decimais.");
+
         await using var transacao = await _context.Database
             .BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
-        var jaExisteSessaoAberta = await _context.CaixaSessoes
-            .AnyAsync(x => x.EquipeId == vinculo.EquipeId && !x.FechadoEm.HasValue,
+        var pontoVenda = await _context.PontosVenda
+            .SingleOrDefaultAsync(x =>
+                x.Id == pontoVendaId
+                && x.LojaId == vinculo.LojaId.Value
+                && x.Ativo,
                 cancellationToken);
 
-        if (jaExisteSessaoAberta)
+        if (pontoVenda is null)
+            return ResultadoOperacao<int>.Falhou(
+                "O PDV selecionado não existe, está inativo ou não pertence à sua loja.");
+
+        var jaExisteSessaoDoOperador = await _context.CaixaSessoes
+            .AnyAsync(x => x.EquipeId == vinculo.EquipeId
+                && !x.FechadoEm.HasValue, cancellationToken);
+
+        if (jaExisteSessaoDoOperador)
             return ResultadoOperacao<int>.Falhou(
                 "Você já possui uma sessão de caixa aberta.");
+
+        var jaExisteSessaoNoPdv = await _context.CaixaSessoes
+            .AnyAsync(x => x.PontoVendaId == pontoVendaId
+                && !x.FechadoEm.HasValue, cancellationToken);
+
+        if (jaExisteSessaoNoPdv)
+            return ResultadoOperacao<int>.Falhou(
+                "Este PDV já possui uma sessão aberta por outro operador.");
+
+        var ultimaSessao = await _context.CaixaSessoes
+            .AsNoTracking()
+            .Where(x => x.PontoVendaId == pontoVendaId
+                && x.FechadoEm.HasValue)
+            .OrderByDescending(x => x.FechadoEm)
+            .ThenByDescending(x => x.Id)
+            .Select(x => new
+            {
+                x.ValorFechamento,
+                x.SaldoEsperadoFechamento
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // O valor contado no fechamento representa o dinheiro físico que
+        // permaneceu na gaveta. O saldo calculado é apenas fallback histórico.
+        var saldoAnteriorEsperado = ultimaSessao is null
+            ? 0m
+            : ultimaSessao.ValorFechamento
+                ?? ultimaSessao.SaldoEsperadoFechamento
+                ?? 0m;
+
+        var diferencaSaldoAnterior =
+            saldoAnteriorConferido - saldoAnteriorEsperado;
+        var diferencaFundo = valorFundoConferido - valorFundoEntregue;
+
+        if ((diferencaSaldoAnterior != 0 || diferencaFundo != 0)
+            && string.IsNullOrWhiteSpace(motivoDivergencia))
+            return ResultadoOperacao<int>.Falhou(
+                "Informe a justificativa para a divergência encontrada na abertura.");
+
+        if (motivoDivergencia?.Trim().Length > 250)
+            return ResultadoOperacao<int>.Falhou(
+                "A justificativa deve possuir no máximo 250 caracteres.");
+
+        var agora = DateTime.UtcNow;
+        var valorInicialTotal = decimal.Round(
+            saldoAnteriorConferido + valorFundoConferido,
+            2,
+            MidpointRounding.AwayFromZero);
 
         var sessao = new CaixaSessao
         {
             LojaId = vinculo.LojaId.Value,
             EquipeId = vinculo.EquipeId,
-            AbertoEm = DateTime.UtcNow,
-            ValorAbertura = decimal.Round(
-                valorAbertura, 2, MidpointRounding.AwayFromZero),
+            PontoVendaId = pontoVendaId,
+            AbertoEm = agora,
+            ValorAbertura = valorInicialTotal,
+            SaldoAnteriorEsperado = decimal.Round(
+                saldoAnteriorEsperado, 2, MidpointRounding.AwayFromZero),
+            SaldoAnteriorConferido = decimal.Round(
+                saldoAnteriorConferido, 2, MidpointRounding.AwayFromZero),
+            ValorFundoEntregue = decimal.Round(
+                valorFundoEntregue, 2, MidpointRounding.AwayFromZero),
+            ValorFundoConferido = decimal.Round(
+                valorFundoConferido, 2, MidpointRounding.AwayFromZero),
+            ResponsavelEntregaIdentityUserId = responsavelEntrega.Id,
+            FundoEntregueEm = agora,
+            MotivoDivergenciaAbertura = string.IsNullOrWhiteSpace(motivoDivergencia)
+                ? null
+                : motivoDivergencia.Trim(),
             AbertoPorIdentityUserId = identityUserId
         };
 
@@ -99,7 +191,7 @@ public sealed class CaixaService
         catch (DbUpdateException)
         {
             return ResultadoOperacao<int>.Falhou(
-                "Não foi possível abrir o caixa. Verifique se já existe uma sessão aberta.");
+                "Não foi possível abrir o caixa. Verifique se o operador ou o PDV já possui uma sessão aberta.");
         }
     }
 
