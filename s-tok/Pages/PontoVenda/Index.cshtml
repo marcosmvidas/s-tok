@@ -1,0 +1,84 @@
+@page
+@model s_tok.Pages.PontoVenda.IndexModel
+
+@{
+    ViewData["Title"] = "Pontos de venda";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Pontos de venda</h1>
+        <p>Cadastre e gerencie os caixas físicos e suas respectivas gavetas.</p>
+    </div>
+    <a asp-page="/PontoVenda/Registro" class="btn btn-primary">
+        Novo ponto de venda
+    </a>
+</div>
+
+<partial name="_AlertasTempData" />
+
+<section class="content-panel">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">Pontos cadastrados</h2>
+            <div class="panel-subtitle">
+                Cada ponto de venda representa uma posição física de operação e uma gaveta.
+            </div>
+        </div>
+        <span class="badge text-bg-secondary">@Model.PontosVenda.Count registro(s)</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>CÓDIGO</th>
+                    <th>NOME</th>
+                    <th>LOJA</th>
+                    <th>SESSÕES</th>
+                    <th>STATUS</th>
+                    <th class="text-end">AÇÕES</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.PontosVenda.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-4">
+                            Nenhum ponto de venda cadastrado.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var ponto in Model.PontosVenda)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@ponto.Codigo</td>
+                            <td>@ponto.Nome</td>
+                            <td>@ponto.Loja</td>
+                            <td>@ponto.TotalSessoes</td>
+                            <td>
+                                @if (ponto.Ativo)
+                                {
+                                    <span class="badge text-bg-success">Ativo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Inativo</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-page="/PontoVenda/Registro"
+                                   asp-route-id="@ponto.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Alterar
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
