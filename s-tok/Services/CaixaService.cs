@@ -53,6 +53,10 @@ public sealed class CaixaService
             return ResultadoOperacao<int>.Falhou(
                 "O operador não possui vínculo ativo com uma loja.");
 
+        if (string.IsNullOrWhiteSpace(responsavelEntregaIdentityUserId))
+            return ResultadoOperacao<int>.Falhou(
+                "Selecione quem entregou o fundo.");
+
         var responsavelEntrega = await _userManager.FindByIdAsync(
             responsavelEntregaIdentityUserId);
 
