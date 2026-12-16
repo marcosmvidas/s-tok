@@ -82,7 +82,7 @@ public class RegistroModel(S_tokDbContext context) : PageModel
             return Page();
         }
 
-        Models.PontoVenda ponto;
+        s_tok.Models.PontoVenda ponto;
 
         if (id.HasValue)
         {
@@ -107,7 +107,7 @@ public class RegistroModel(S_tokDbContext context) : PageModel
         }
         else
         {
-            ponto = new Models.PontoVenda
+            ponto = new s_tok.Models.PontoVenda
             {
                 LojaId = Input.LojaId,
                 Codigo = Input.Codigo,
