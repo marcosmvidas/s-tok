@@ -82,8 +82,11 @@ else
                             <select id="pontoVendaId"
                                     name="pontoVendaId"
                                     class="form-select"
-                                    asp-items="Model.PontosVenda"
                                     onchange="this.form.submit()">
+                                @foreach (var ponto in Model.PontosVenda)
+                                {
+                                    <option value="@ponto.Value" selected="@ponto.Selected">@ponto.Text</option>
+                                }
                             </select>
                         </form>
 
