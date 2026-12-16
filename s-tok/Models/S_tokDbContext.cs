@@ -20,6 +20,7 @@ namespace s_tok.Models
         public DbSet<Cliente> Clientes { get; set; }
         public DbSet<Fornecedor> Fornecedores { get; set; }
         public DbSet<Loja> Lojas { get; set; }
+        public DbSet<PontoVenda> PontosVenda { get; set; }
         public DbSet<Empresa> Empresas { get; set; }
 
         // Produtos e estoque
@@ -123,6 +124,20 @@ namespace s_tok.Models
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
+            b.Entity<PontoVenda>(e =>
+            {
+                e.Property(x => x.Codigo).IsRequired().HasMaxLength(20);
+                e.Property(x => x.Nome).IsRequired().HasMaxLength(100);
+
+                e.HasOne(x => x.Loja)
+                    .WithMany()
+                    .HasForeignKey(x => x.LojaId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasIndex(x => new { x.LojaId, x.Codigo }).IsUnique();
+                e.HasIndex(x => new { x.LojaId, x.Ativo });
+            });
+
             // ---------- Produtos e estoque ----------
             b.Entity<Categoria>(e =>
             {
@@ -187,6 +202,19 @@ namespace s_tok.Models
                 e.Property(x => x.MotivoFechamento)
                     .HasMaxLength(250);
 
+                e.Property(x => x.MotivoDivergenciaAbertura)
+                    .HasMaxLength(250);
+
+                e.HasOne(x => x.PontoVenda)
+                    .WithMany(x => x.CaixaSessoes)
+                    .HasForeignKey(x => x.PontoVendaId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.ResponsavelEntrega)
+                    .WithMany()
+                    .HasForeignKey(x => x.ResponsavelEntregaIdentityUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 e.HasOne<IdentityUser>()
                     .WithMany()
                     .HasForeignKey(x => x.AbertoPorIdentityUserId)
@@ -203,6 +231,13 @@ namespace s_tok.Models
                     .HasFilter("\"FechadoEm\" IS NULL");
 
                 e.HasIndex(x => new { x.LojaId, x.AbertoEm });
+
+                // Um PDV físico só pode ter uma sessão aberta por vez.
+                e.HasIndex(x => x.PontoVendaId)
+                    .IsUnique()
+                    .HasFilter("\"PontoVendaId\" IS NOT NULL AND \"FechadoEm\" IS NULL");
+
+                e.HasIndex(x => new { x.PontoVendaId, x.AbertoEm });
             });
 
             b.Entity<MovimentacaoCaixa>(e =>
