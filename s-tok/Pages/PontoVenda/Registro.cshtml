@@ -1,0 +1,59 @@
+@page "{id:int?}"
+@model s_tok.Pages.PontoVenda.RegistroModel
+
+@{
+    Layout = "_Registro";
+
+    var alteracao = Model.Input.Id > 0;
+
+    ViewData["Title"] = alteracao ? "Alterar ponto de venda" : "Novo ponto de venda";
+    ViewData["Descricao"] = "Identifique o caixa físico e vincule-o a uma loja.";
+    ViewData["PaginaVoltar"] = "/PontoVenda/Index";
+    ViewData["PainelTitulo"] = "Identificação do PDV";
+    ViewData["PainelSubtitulo"] = "Código operacional, nome e loja responsável";
+    ViewData["TextoSalvar"] = alteracao ? "Salvar alterações" : "Cadastrar PDV";
+}
+
+<input asp-for="Input.Id" type="hidden" />
+
+<div class="row g-3">
+    <div class="col-12 col-md-4">
+        <label asp-for="Input.Codigo" class="form-label"></label>
+        <input asp-for="Input.Codigo" class="form-control" placeholder="Ex.: 001" />
+        <span asp-validation-for="Input.Codigo" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12 col-md-8">
+        <label asp-for="Input.Nome" class="form-label"></label>
+        <input asp-for="Input.Nome" class="form-control" placeholder="Ex.: Caixa balcão principal" />
+        <span asp-validation-for="Input.Nome" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Input.LojaId" class="form-label"></label>
+        <select asp-for="Input.LojaId" asp-items="Model.Lojas" class="form-select">
+            <option value="0">Selecione a loja</option>
+        </select>
+        <span asp-validation-for="Input.LojaId" class="text-danger small"></span>
+        @if (Model.Lojas.Count == 0)
+        {
+            <div class="form-text text-danger">
+                Não existem lojas ativas. Cadastre ou reative uma loja antes de criar um PDV.
+            </div>
+        }
+    </div>
+
+    <div class="col-12">
+        <div class="form-check form-switch">
+            <input asp-for="Input.Ativo" class="form-check-input" />
+            <label asp-for="Input.Ativo" class="form-check-label"></label>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="alert alert-info small mb-0">
+            O PDV representa uma gaveta física. Seu histórico e o saldo remanescente
+            serão preservados entre as sessões de diferentes operadores.
+        </div>
+    </div>
+</div>
