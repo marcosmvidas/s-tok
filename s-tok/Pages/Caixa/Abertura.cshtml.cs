@@ -171,6 +171,8 @@ public class AberturaModel : PageModel
             return;
 
         Entrada.PontoVendaId = pontoSelecionado.Id;
+        foreach (var opcao in PontosVenda)
+            opcao.Selected = opcao.Value == pontoSelecionado.Id.ToString();
 
         var ultimaSessao = await _context.CaixaSessoes
             .AsNoTracking()
