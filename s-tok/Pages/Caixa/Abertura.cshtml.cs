@@ -305,15 +305,15 @@ public class AberturaModel : PageModel
         [Range(1, int.MaxValue, ErrorMessage = "Selecione o operador que assumirá o caixa.")]
         public int EquipeId { get; set; }
 
-        [Range(typeof(decimal), "0", "999999999999.99",
+        [Range(typeof(decimal), "0", "9999999999999999",
             ErrorMessage = "Informe um saldo anterior igual ou maior que zero.")]
         public decimal SaldoAnteriorConferido { get; set; }
 
-        [Range(typeof(decimal), "0", "999999999999.99",
+        [Range(typeof(decimal), "0", "9999999999999999",
             ErrorMessage = "Informe um fundo entregue igual ou maior que zero.")]
         public decimal ValorFundoEntregue { get; set; }
 
-        [Range(typeof(decimal), "0", "999999999999.99",
+        [Range(typeof(decimal), "0", "9999999999999999",
             ErrorMessage = "Informe o fundo contado igual ou maior que zero.")]
         public decimal ValorFundoConferido { get; set; }
 
