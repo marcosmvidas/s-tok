@@ -10,7 +10,7 @@ using s_tok.Services;
 
 namespace s_tok.Pages.Caixa;
 
-[Authorize]
+[Authorize(Roles = "SuperAdmin,Admin")]
 public class AberturaModel : PageModel
 {
     private readonly S_tokDbContext _context;
@@ -38,9 +38,11 @@ public class AberturaModel : PageModel
     public DateTime? AbertoEm { get; private set; }
     public decimal? ValorAberturaAtual { get; private set; }
     public string? NomePontoVendaAtual { get; private set; }
+    public string? NomeOperadorAtual { get; private set; }
     public decimal SaldoAnteriorEsperado { get; private set; }
     public bool PossuiSessaoAnterior { get; private set; }
     public List<SelectListItem> PontosVenda { get; private set; } = [];
+    public List<SelectListItem> Operadores { get; private set; } = [];
     public List<SelectListItem> ResponsaveisEntrega { get; private set; } = [];
 
     public async Task OnGetAsync(int? pontoVendaId)
@@ -48,9 +50,7 @@ public class AberturaModel : PageModel
         await CarregarDadosAsync(pontoVendaId);
 
         if (Entrada.PontoVendaId > 0)
-        {
             Entrada.SaldoAnteriorConferido = SaldoAnteriorEsperado;
-        }
     }
 
     public async Task<IActionResult> OnPostAbrirAsync()
@@ -61,18 +61,19 @@ public class AberturaModel : PageModel
             return Page();
         }
 
-        var identityUserId = _userManager.GetUserId(User);
-        if (string.IsNullOrWhiteSpace(identityUserId))
+        var usuarioAberturaIdentityUserId = _userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(usuarioAberturaIdentityUserId))
             return Challenge();
 
         var resultado = await _caixaService.AbrirCaixaAsync(
             Entrada.PontoVendaId,
+            Entrada.EquipeId,
             Entrada.SaldoAnteriorConferido,
             Entrada.ValorFundoEntregue,
             Entrada.ValorFundoConferido,
             Entrada.ResponsavelEntregaIdentityUserId,
             Entrada.MotivoDivergenciaAbertura,
-            identityUserId,
+            usuarioAberturaIdentityUserId,
             HttpContext.RequestAborted);
 
         if (!resultado.Sucesso)
@@ -85,73 +86,114 @@ public class AberturaModel : PageModel
             return Page();
         }
 
-        TempData["Sucesso"] = "Caixa aberto com sucesso. A conferência e a entrega do fundo foram registradas.";
+        TempData["Sucesso"] =
+            "Caixa aberto com sucesso. O operador, a abertura administrativa e a entrega do fundo foram registrados.";
+
         return RedirectToPage();
     }
 
     private async Task CarregarDadosAsync(int? pontoVendaId)
     {
-        var identityUserId = _userManager.GetUserId(User);
-        if (string.IsNullOrWhiteSpace(identityUserId))
+        var usuarioAberturaIdentityUserId = _userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(usuarioAberturaIdentityUserId))
             return;
 
-        var pessoaId = await _context.Usuarios
-            .AsNoTracking()
-            .Where(x => x.IdentityUserId == identityUserId)
-            .Select(x => x.PessoaId)
-            .SingleOrDefaultAsync(HttpContext.RequestAborted);
+        int? lojaPermitidaId = null;
 
-        if (!pessoaId.HasValue)
-            return;
+        if (User.IsInRole("SuperAdmin"))
+        {
+            PossuiVinculoEquipe = true;
+            LojaAtiva = true;
+            NomeLoja = "Lojas ativas";
+        }
+        else
+        {
+            var pessoaId = await _context.Usuarios
+                .AsNoTracking()
+                .Where(x => x.IdentityUserId == usuarioAberturaIdentityUserId)
+                .Select(x => x.PessoaId)
+                .SingleOrDefaultAsync(HttpContext.RequestAborted);
 
-        var equipe = await _context.Equipe
+            if (!pessoaId.HasValue)
+                return;
+
+            var vinculoAdministrador = await _context.Equipe
+                .AsNoTracking()
+                .Where(x => x.PessoaId == pessoaId.Value && x.Ativo)
+                .Select(x => new
+                {
+                    x.LojaId,
+                    LojaAtiva = x.Loja != null && x.Loja.Ativa,
+                    LojaNome = x.Loja != null ? x.Loja.Nome : null
+                })
+                .SingleOrDefaultAsync(HttpContext.RequestAborted);
+
+            if (vinculoAdministrador is null)
+                return;
+
+            PossuiVinculoEquipe = true;
+            LojaAtiva = vinculoAdministrador.LojaAtiva;
+            NomeLoja = vinculoAdministrador.LojaNome ?? "Não vinculada";
+
+            if (!vinculoAdministrador.LojaId.HasValue || !LojaAtiva)
+                return;
+
+            lojaPermitidaId = vinculoAdministrador.LojaId.Value;
+        }
+
+        var consultaPontos = _context.PontosVenda
             .AsNoTracking()
-            .Where(x => x.PessoaId == pessoaId.Value && x.Ativo)
+            .Where(x => x.Ativo && x.Loja.Ativa);
+
+        if (lojaPermitidaId.HasValue)
+            consultaPontos = consultaPontos.Where(x => x.LojaId == lojaPermitidaId.Value);
+
+        var pontos = await consultaPontos
+            .OrderBy(x => x.Loja.Nome)
+            .ThenBy(x => x.Codigo)
             .Select(x => new
             {
                 x.Id,
                 x.LojaId,
-                LojaNome = x.Loja != null ? x.Loja.Nome : null,
-                LojaAtiva = x.Loja != null && x.Loja.Ativa
+                x.Codigo,
+                x.Nome,
+                LojaNome = x.Loja.Nome
             })
-            .SingleOrDefaultAsync(HttpContext.RequestAborted);
-
-        if (equipe is null)
-            return;
-
-        PossuiVinculoEquipe = true;
-        NomeLoja = equipe.LojaNome ?? "Não vinculada";
-        LojaAtiva = equipe.LojaAtiva;
-
-        if (!equipe.LojaId.HasValue || !LojaAtiva)
-            return;
-
-        var pontos = await _context.PontosVenda
-            .AsNoTracking()
-            .Where(x => x.LojaId == equipe.LojaId.Value && x.Ativo)
-            .OrderBy(x => x.Codigo)
-            .Select(x => new { x.Id, x.Codigo, x.Nome })
             .ToListAsync(HttpContext.RequestAborted);
 
         PontosVenda = pontos.Select(x => new SelectListItem
         {
             Value = x.Id.ToString(),
-            Text = $"{x.Codigo} - {x.Nome}"
+            Text = $"{x.LojaNome} — {x.Codigo} - {x.Nome}"
         }).ToList();
 
         PossuiPontosVenda = PontosVenda.Count > 0;
 
+        var pontoSelecionado = pontoVendaId.HasValue
+            ? pontos.FirstOrDefault(x => x.Id == pontoVendaId.Value)
+            : pontos.FirstOrDefault();
+
+        if (pontoSelecionado is null)
+        {
+            await CarregarResponsaveisEntregaAsync(usuarioAberturaIdentityUserId);
+            return;
+        }
+
+        Entrada.PontoVendaId = pontoSelecionado.Id;
+        NomeLoja = pontoSelecionado.LojaNome;
+
+        foreach (var opcao in PontosVenda)
+            opcao.Selected = opcao.Value == pontoSelecionado.Id.ToString();
+
         var sessaoAberta = await _context.CaixaSessoes
             .AsNoTracking()
-            .Where(x => x.EquipeId == equipe.Id && !x.FechadoEm.HasValue)
-            .OrderByDescending(x => x.AbertoEm)
+            .Where(x => x.PontoVendaId == pontoSelecionado.Id && !x.FechadoEm.HasValue)
             .Select(x => new
             {
                 x.AbertoEm,
                 x.ValorAbertura,
-                PontoVendaNome = x.PontoVenda != null
-                    ? x.PontoVenda.Codigo + " - " + x.PontoVenda.Nome
-                    : "PDV não identificado"
+                NomeOperador = x.Equipe!.Pessoa.Nome,
+                PontoVendaNome = x.PontoVenda!.Codigo + " - " + x.PontoVenda.Nome
             })
             .FirstOrDefaultAsync(HttpContext.RequestAborted);
 
@@ -161,23 +203,14 @@ public class AberturaModel : PageModel
             AbertoEm = sessaoAberta.AbertoEm;
             ValorAberturaAtual = sessaoAberta.ValorAbertura;
             NomePontoVendaAtual = sessaoAberta.PontoVendaNome;
+            NomeOperadorAtual = sessaoAberta.NomeOperador;
+            await CarregarResponsaveisEntregaAsync(usuarioAberturaIdentityUserId);
             return;
         }
 
-        var pontoSelecionado = pontos.FirstOrDefault(x => x.Id == pontoVendaId)
-            ?? pontos.FirstOrDefault();
-
-        if (pontoSelecionado is null)
-            return;
-
-        Entrada.PontoVendaId = pontoSelecionado.Id;
-        foreach (var opcao in PontosVenda)
-            opcao.Selected = opcao.Value == pontoSelecionado.Id.ToString();
-
         var ultimaSessao = await _context.CaixaSessoes
             .AsNoTracking()
-            .Where(x => x.PontoVendaId == pontoSelecionado.Id
-                && x.FechadoEm.HasValue)
+            .Where(x => x.PontoVendaId == pontoSelecionado.Id && x.FechadoEm.HasValue)
             .OrderByDescending(x => x.FechadoEm)
             .ThenByDescending(x => x.Id)
             .Select(x => new
@@ -194,7 +227,51 @@ public class AberturaModel : PageModel
                 ?? ultimaSessao.SaldoEsperadoFechamento
                 ?? 0m;
 
+        var equipeOcupadaIds = await _context.CaixaSessoes
+            .AsNoTracking()
+            .Where(x => !x.FechadoEm.HasValue)
+            .Select(x => x.EquipeId)
+            .ToListAsync(HttpContext.RequestAborted);
+
+        var equipesDaLoja = await _context.Equipe
+            .AsNoTracking()
+            .Where(x => x.Ativo
+                && x.LojaId == pontoSelecionado.LojaId
+                && x.Pessoa.Usuario != null)
+            .OrderBy(x => x.Pessoa.Nome)
+            .Select(x => new
+            {
+                x.Id,
+                Nome = x.Pessoa.Nome,
+                IdentityUserId = x.Pessoa.Usuario!.IdentityUserId
+            })
+            .ToListAsync(HttpContext.RequestAborted);
+
+        foreach (var equipe in equipesDaLoja)
+        {
+            if (equipeOcupadaIds.Contains(equipe.Id))
+                continue;
+
+            var operador = await _userManager.FindByIdAsync(equipe.IdentityUserId);
+            if (operador is null
+                || !await _userManager.IsInRoleAsync(operador, "Operador"))
+                continue;
+
+            Operadores.Add(new SelectListItem
+            {
+                Value = equipe.Id.ToString(),
+                Text = $"{equipe.Nome} ({operador.UserName})",
+                Selected = Entrada.EquipeId == equipe.Id
+            });
+        }
+
+        await CarregarResponsaveisEntregaAsync(usuarioAberturaIdentityUserId);
+    }
+
+    private async Task CarregarResponsaveisEntregaAsync(string usuarioAtualId)
+    {
         var responsaveis = new Dictionary<string, IdentityUser>();
+
         foreach (var perfil in new[] { "SuperAdmin", "Admin" })
         {
             var usuariosDoPerfil = await _userManager.GetUsersInRoleAsync(perfil);
@@ -209,15 +286,24 @@ public class AberturaModel : PageModel
                 Value = x.Id,
                 Text = string.IsNullOrWhiteSpace(x.Email)
                     ? x.UserName ?? "Usuário de gestão"
-                    : $"{x.UserName} ({x.Email})"
+                    : $"{x.UserName} ({x.Email})",
+                Selected = string.IsNullOrWhiteSpace(Entrada.ResponsavelEntregaIdentityUserId)
+                    ? x.Id == usuarioAtualId
+                    : x.Id == Entrada.ResponsavelEntregaIdentityUserId
             })
             .ToList();
+
+        if (string.IsNullOrWhiteSpace(Entrada.ResponsavelEntregaIdentityUserId))
+            Entrada.ResponsavelEntregaIdentityUserId = usuarioAtualId;
     }
 
     public sealed class EntradaAbertura
     {
         [Range(1, int.MaxValue, ErrorMessage = "Selecione um ponto de venda.")]
         public int PontoVendaId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione o operador que assumirá o caixa.")]
+        public int EquipeId { get; set; }
 
         [Range(typeof(decimal), "0", "999999999999.99",
             ErrorMessage = "Informe um saldo anterior igual ou maior que zero.")]
