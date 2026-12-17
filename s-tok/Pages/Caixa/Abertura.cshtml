@@ -8,7 +8,7 @@
 <div class="page-heading">
     <div>
         <h1>Abertura do caixa</h1>
-        <p>Confira o saldo remanescente da gaveta e registre a entrega do novo fundo.</p>
+        <p>Selecione o PDV, escolha o operador que assumirá a gaveta e registre a entrega do fundo.</p>
     </div>
 </div>
 
@@ -17,19 +17,19 @@
 @if (!Model.PossuiVinculoEquipe)
 {
     <div class="alert alert-warning" role="alert">
-        Seu usuário não possui um vínculo ativo com a equipe. Procure um administrador.
+        Seu usuário Admin não possui vínculo com uma loja. Solicite a regularização do cadastro.
     </div>
 }
 else if (!Model.LojaAtiva)
 {
     <div class="alert alert-warning" role="alert">
-        A equipe não está vinculada a uma loja ativa. Solicite a regularização do cadastro antes de abrir o caixa.
+        Não existe uma loja ativa autorizada para este usuário.
     </div>
 }
 else if (!Model.PossuiPontosVenda)
 {
     <div class="alert alert-warning" role="alert">
-        Não existem pontos de venda ativos cadastrados para sua loja. Solicite a um administrador o cadastro de um PDV.
+        Não existem pontos de venda ativos cadastrados nas lojas disponíveis.
     </div>
 }
 else
@@ -46,7 +46,7 @@ else
                     {
                         <div class="d-flex align-items-center gap-2 mb-3">
                             <span class="badge text-bg-success">Caixa aberto</span>
-                            <span class="text-secondary small">Você já possui uma sessão em andamento.</span>
+                            <span class="text-secondary small">Este PDV já possui uma sessão em andamento.</span>
                         </div>
 
                         <h2 class="h5 mb-3">Sessão atual</h2>
@@ -56,6 +56,9 @@ else
 
                             <dt class="col-sm-5 text-secondary fw-normal">Ponto de venda</dt>
                             <dd class="col-sm-7 fw-semibold">@Model.NomePontoVendaAtual</dd>
+
+                            <dt class="col-sm-5 text-secondary fw-normal">Operador responsável</dt>
+                            <dd class="col-sm-7 fw-semibold">@Model.NomeOperadorAtual</dd>
 
                             <dt class="col-sm-5 text-secondary fw-normal">Aberto em</dt>
                             <dd class="col-sm-7">@Model.AbertoEm?.ToLocalTime().ToString("dd/MM/yyyy 'às' HH:mm")</dd>
@@ -74,7 +77,7 @@ else
                     {
                         <h2 class="h5 mb-1">Nova sessão de caixa</h2>
                         <p class="text-secondary small mb-4">
-                            Loja vinculada: <strong>@Model.NomeLoja</strong>
+                            Loja selecionada: <strong>@Model.NomeLoja</strong>
                         </p>
 
                         <form method="get" class="mb-4">
@@ -90,113 +93,128 @@ else
                             </select>
                         </form>
 
-                        <div class="rounded border p-3 mb-4">
-                            <h3 class="h6">Conferência do saldo anterior</h3>
-                            @if (Model.PossuiSessaoAnterior)
-                            {
-                                <p class="small text-secondary mb-2">
-                                    Saldo registrado no último fechamento deste PDV. Conte o dinheiro que permaneceu fisicamente na gaveta.
-                                </p>
-                            }
-                            else
-                            {
-                                <p class="small text-secondary mb-2">
-                                    Este PDV ainda não possui sessão anterior. O saldo remanescente esperado é zero.
-                                </p>
-                            }
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-secondary">Saldo anterior esperado</span>
-                                <strong>@Model.SaldoAnteriorEsperado.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
+                        @if (Model.Operadores.Count == 0)
+                        {
+                            <div class="alert alert-warning">
+                                Não há operadores disponíveis para esta loja. Verifique se existe um membro ativo,
+                                com acesso configurado e perfil Operador, que não esteja com outro caixa aberto.
                             </div>
-                        </div>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="Abrir">
+                                <input type="hidden" asp-for="Entrada.PontoVendaId" />
 
-                        <form method="post" asp-page-handler="Abrir">
-                            <input type="hidden" asp-for="Entrada.PontoVendaId" />
-
-                            <div class="mb-3">
-                                <label asp-for="Entrada.SaldoAnteriorConferido" class="form-label">
-                                    Saldo anterior contado na gaveta
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text">R$</span>
-                                    <input asp-for="Entrada.SaldoAnteriorConferido"
-                                           class="form-control"
-                                           type="number"
-                                           min="0"
-                                           step="0.01"
-                                           inputmode="decimal"
-                                           required />
-                                </div>
-                                <span asp-validation-for="Entrada.SaldoAnteriorConferido" class="text-danger small"></span>
-                            </div>
-
-                            <hr class="my-4" />
-                            <h3 class="h6 mb-3">Entrega do novo fundo</h3>
-
-                            <div class="mb-3">
-                                <label asp-for="Entrada.ResponsavelEntregaIdentityUserId" class="form-label">
-                                    Responsável pela entrega
-                                </label>
-                                <select asp-for="Entrada.ResponsavelEntregaIdentityUserId"
-                                        asp-items="Model.ResponsaveisEntrega"
-                                        class="form-select">
-                                    <option value="">Selecione o responsável</option>
-                                </select>
-                                <span asp-validation-for="Entrada.ResponsavelEntregaIdentityUserId" class="text-danger small"></span>
-                                @if (Model.ResponsaveisEntrega.Count == 0)
-                                {
-                                    <div class="form-text text-danger">
-                                        Não há usuários com perfil Admin ou SuperAdmin disponíveis para registrar a entrega.
+                                <div class="mb-4">
+                                    <label asp-for="Entrada.EquipeId" class="form-label">Operador que assumirá o PDV</label>
+                                    <select asp-for="Entrada.EquipeId"
+                                            asp-items="Model.Operadores"
+                                            class="form-select">
+                                        <option value="">Selecione o operador</option>
+                                    </select>
+                                    <span asp-validation-for="Entrada.EquipeId" class="text-danger small"></span>
+                                    <div class="form-text">
+                                        A sessão ficará vinculada ao operador selecionado, não ao usuário Admin que está realizando a abertura.
                                     </div>
-                                }
-                            </div>
+                                </div>
 
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label asp-for="Entrada.ValorFundoEntregue" class="form-label">Valor entregue pelo responsável</label>
+                                <div class="rounded border p-3 mb-4">
+                                    <h3 class="h6">Conferência do saldo anterior</h3>
+                                    @if (Model.PossuiSessaoAnterior)
+                                    {
+                                        <p class="small text-secondary mb-2">
+                                            Saldo registrado no último fechamento deste PDV. Conte o dinheiro que permaneceu fisicamente na gaveta.
+                                        </p>
+                                    }
+                                    else
+                                    {
+                                        <p class="small text-secondary mb-2">
+                                            Este PDV ainda não possui sessão anterior. O saldo remanescente esperado é zero.
+                                        </p>
+                                    }
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="text-secondary">Saldo anterior esperado</span>
+                                        <strong>@Model.SaldoAnteriorEsperado.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Entrada.SaldoAnteriorConferido" class="form-label">
+                                        Saldo anterior contado na gaveta
+                                    </label>
                                     <div class="input-group">
                                         <span class="input-group-text">R$</span>
-                                        <input asp-for="Entrada.ValorFundoEntregue" class="form-control"
-                                               type="number" min="0" step="0.01" inputmode="decimal" required />
+                                        <input asp-for="Entrada.SaldoAnteriorConferido"
+                                               class="form-control"
+                                               type="number"
+                                               min="0"
+                                               step="0.01"
+                                               inputmode="decimal"
+                                               required />
                                     </div>
-                                    <span asp-validation-for="Entrada.ValorFundoEntregue" class="text-danger small"></span>
+                                    <span asp-validation-for="Entrada.SaldoAnteriorConferido" class="text-danger small"></span>
                                 </div>
-                                <div class="col-md-6">
-                                    <label asp-for="Entrada.ValorFundoConferido" class="form-label">Valor contado pelo operador</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text">R$</span>
-                                        <input asp-for="Entrada.ValorFundoConferido" class="form-control"
-                                               type="number" min="0" step="0.01" inputmode="decimal" required />
+
+                                <hr class="my-4" />
+                                <h3 class="h6 mb-3">Entrega do novo fundo</h3>
+
+                                <div class="mb-3">
+                                    <label asp-for="Entrada.ResponsavelEntregaIdentityUserId" class="form-label">
+                                        Responsável pela entrega
+                                    </label>
+                                    <select asp-for="Entrada.ResponsavelEntregaIdentityUserId"
+                                            asp-items="Model.ResponsaveisEntrega"
+                                            class="form-select">
+                                        <option value="">Selecione o responsável</option>
+                                    </select>
+                                    <span asp-validation-for="Entrada.ResponsavelEntregaIdentityUserId" class="text-danger small"></span>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label asp-for="Entrada.ValorFundoEntregue" class="form-label">Valor entregue pelo responsável</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">R$</span>
+                                            <input asp-for="Entrada.ValorFundoEntregue" class="form-control"
+                                                   type="number" min="0" step="0.01" inputmode="decimal" required />
+                                        </div>
+                                        <span asp-validation-for="Entrada.ValorFundoEntregue" class="text-danger small"></span>
                                     </div>
-                                    <span asp-validation-for="Entrada.ValorFundoConferido" class="text-danger small"></span>
+                                    <div class="col-md-6">
+                                        <label asp-for="Entrada.ValorFundoConferido" class="form-label">Valor contado pelo operador</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">R$</span>
+                                            <input asp-for="Entrada.ValorFundoConferido" class="form-control"
+                                                   type="number" min="0" step="0.01" inputmode="decimal" required />
+                                        </div>
+                                        <span asp-validation-for="Entrada.ValorFundoConferido" class="text-danger small"></span>
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="mt-3 mb-4">
-                                <label asp-for="Entrada.MotivoDivergenciaAbertura" class="form-label">
-                                    Justificativa de divergência
-                                </label>
-                                <textarea asp-for="Entrada.MotivoDivergenciaAbertura"
-                                          class="form-control"
-                                          rows="3"
-                                          maxlength="250"></textarea>
-                                <span asp-validation-for="Entrada.MotivoDivergenciaAbertura" class="text-danger small"></span>
-                                <div class="form-text">
-                                    Obrigatória quando o saldo anterior contado ou o fundo contado for diferente do valor esperado/entregue.
+                                <div class="mt-3 mb-4">
+                                    <label asp-for="Entrada.MotivoDivergenciaAbertura" class="form-label">
+                                        Justificativa de divergência
+                                    </label>
+                                    <textarea asp-for="Entrada.MotivoDivergenciaAbertura"
+                                              class="form-control"
+                                              rows="3"
+                                              maxlength="250"></textarea>
+                                    <span asp-validation-for="Entrada.MotivoDivergenciaAbertura" class="text-danger small"></span>
+                                    <div class="form-text">
+                                        Obrigatória quando o saldo anterior contado ou o fundo contado for diferente do valor esperado/entregue.
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="alert alert-info small" role="note">
-                                O saldo inicial da sessão será calculado automaticamente pela soma do saldo anterior contado
-                                com o novo fundo contado. A entrega, a conferência e o operador ficarão registrados no histórico.
-                            </div>
+                                <div class="alert alert-info small" role="note">
+                                    O saldo inicial da sessão será calculado pela soma do saldo anterior contado com o novo fundo contado.
+                                    O operador, quem realizou a abertura administrativa e quem entregou o fundo ficarão registrados.
+                                </div>
 
-                            <button type="submit"
-                                    class="btn btn-primary"
-                                    disabled="@(Model.ResponsaveisEntrega.Count == 0)">
-                                Confirmar abertura do caixa
-                            </button>
-                        </form>
+                                <button type="submit" class="btn btn-primary">
+                                    Confirmar abertura do caixa
+                                </button>
+                            </form>
+                        }
                     }
                 </div>
             </section>
