@@ -32,30 +32,74 @@ public sealed class CaixaService
 
     public async Task<ResultadoOperacao<int>> AbrirCaixaAsync(
         int pontoVendaId,
+        int equipeId,
         decimal saldoAnteriorConferido,
         decimal valorFundoEntregue,
         decimal valorFundoConferido,
         string responsavelEntregaIdentityUserId,
         string? motivoDivergencia,
-        string identityUserId,
+        string usuarioAberturaIdentityUserId,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(identityUserId))
+        if (string.IsNullOrWhiteSpace(usuarioAberturaIdentityUserId))
             return ResultadoOperacao<int>.Falhou(
-                "Não foi possível identificar o operador responsável.");
+                "Não foi possível identificar o usuário que está realizando a abertura.");
 
-        var operador = await _userManager.FindByIdAsync(identityUserId);
-        if (operador is null)
-            return ResultadoOperacao<int>.Falhou("Operador não encontrado.");
+        var usuarioAbertura = await _userManager.FindByIdAsync(usuarioAberturaIdentityUserId);
+        if (usuarioAbertura is null)
+            return ResultadoOperacao<int>.Falhou("Usuário responsável pela abertura não encontrado.");
 
-        var vinculo = await ObterVinculoEquipeAsync(identityUserId, cancellationToken);
-        if (vinculo is null || !vinculo.LojaId.HasValue)
+        var ehSuperAdmin = await _userManager.IsInRoleAsync(usuarioAbertura, "SuperAdmin");
+        var ehAdmin = await _userManager.IsInRoleAsync(usuarioAbertura, "Admin");
+
+        if (!ehSuperAdmin && !ehAdmin)
             return ResultadoOperacao<int>.Falhou(
-                "O operador não possui vínculo ativo com uma loja.");
+                "Somente usuários Admin ou SuperAdmin podem realizar a abertura administrativa do caixa.");
+
+        if (equipeId <= 0)
+            return ResultadoOperacao<int>.Falhou("Selecione o operador que assumirá o caixa.");
+
+        var equipe = await _context.Equipe
+            .AsNoTracking()
+            .Where(x => x.Id == equipeId && x.Ativo)
+            .Select(x => new
+            {
+                x.Id,
+                x.LojaId,
+                NomeOperador = x.Pessoa.Nome,
+                IdentityUserId = x.Pessoa.Usuario != null
+                    ? x.Pessoa.Usuario.IdentityUserId
+                    : null
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (equipe is null || !equipe.LojaId.HasValue)
+            return ResultadoOperacao<int>.Falhou(
+                "O operador selecionado não possui vínculo ativo com uma loja.");
+
+        if (string.IsNullOrWhiteSpace(equipe.IdentityUserId))
+            return ResultadoOperacao<int>.Falhou(
+                "O operador selecionado ainda não possui acesso ao sistema.");
+
+        var operador = await _userManager.FindByIdAsync(equipe.IdentityUserId);
+        if (operador is null || !await _userManager.IsInRoleAsync(operador, "Operador"))
+            return ResultadoOperacao<int>.Falhou(
+                "O membro selecionado não possui uma conta ativa com perfil Operador.");
+
+        // Administradores comuns só podem abrir caixas da loja à qual estão vinculados.
+        // O SuperAdmin mantém acesso administrativo a todas as lojas ativas.
+        if (!ehSuperAdmin)
+        {
+            var vinculoAdministrador = await ObterVinculoEquipeAsync(
+                usuarioAberturaIdentityUserId, cancellationToken);
+
+            if (vinculoAdministrador?.LojaId != equipe.LojaId)
+                return ResultadoOperacao<int>.Falhou(
+                    "Seu usuário Admin não possui autorização para abrir caixas desta loja.");
+        }
 
         if (string.IsNullOrWhiteSpace(responsavelEntregaIdentityUserId))
-            return ResultadoOperacao<int>.Falhou(
-                "Selecione quem entregou o fundo.");
+            return ResultadoOperacao<int>.Falhou("Selecione quem entregou o fundo.");
 
         var responsavelEntrega = await _userManager.FindByIdAsync(
             responsavelEntregaIdentityUserId);
@@ -97,21 +141,22 @@ public sealed class CaixaService
         var pontoVenda = await _context.PontosVenda
             .SingleOrDefaultAsync(x =>
                 x.Id == pontoVendaId
-                && x.LojaId == vinculo.LojaId.Value
-                && x.Ativo,
+                && x.LojaId == equipe.LojaId.Value
+                && x.Ativo
+                && x.Loja.Ativa,
                 cancellationToken);
 
         if (pontoVenda is null)
             return ResultadoOperacao<int>.Falhou(
-                "O PDV selecionado não existe, está inativo ou não pertence à sua loja.");
+                "O PDV selecionado não existe, está inativo ou não pertence à loja do operador.");
 
         var jaExisteSessaoDoOperador = await _context.CaixaSessoes
-            .AnyAsync(x => x.EquipeId == vinculo.EquipeId
+            .AnyAsync(x => x.EquipeId == equipe.Id
                 && !x.FechadoEm.HasValue, cancellationToken);
 
         if (jaExisteSessaoDoOperador)
             return ResultadoOperacao<int>.Falhou(
-                "Você já possui uma sessão de caixa aberta.");
+                "O operador selecionado já possui uma sessão de caixa aberta.");
 
         var jaExisteSessaoNoPdv = await _context.CaixaSessoes
             .AnyAsync(x => x.PontoVendaId == pontoVendaId
@@ -134,8 +179,6 @@ public sealed class CaixaService
             })
             .FirstOrDefaultAsync(cancellationToken);
 
-        // O valor contado no fechamento representa o dinheiro físico que
-        // permaneceu na gaveta. O saldo calculado é apenas fallback histórico.
         var saldoAnteriorEsperado = ultimaSessao is null
             ? 0m
             : ultimaSessao.ValorFechamento
@@ -163,8 +206,8 @@ public sealed class CaixaService
 
         var sessao = new CaixaSessao
         {
-            LojaId = vinculo.LojaId.Value,
-            EquipeId = vinculo.EquipeId,
+            LojaId = equipe.LojaId.Value,
+            EquipeId = equipe.Id,
             PontoVendaId = pontoVendaId,
             AbertoEm = agora,
             ValorAbertura = valorInicialTotal,
@@ -181,7 +224,8 @@ public sealed class CaixaService
             MotivoDivergenciaAbertura = string.IsNullOrWhiteSpace(motivoDivergencia)
                 ? null
                 : motivoDivergencia.Trim(),
-            AbertoPorIdentityUserId = identityUserId
+            // Registra quem executou a abertura administrativa, não o operador.
+            AbertoPorIdentityUserId = usuarioAberturaIdentityUserId
         };
 
         _context.CaixaSessoes.Add(sessao);
