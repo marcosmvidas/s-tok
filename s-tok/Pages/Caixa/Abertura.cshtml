@@ -42,6 +42,22 @@ else
                          class="alert alert-danger"
                          role="alert"></div>
 
+                    <form method="get" class="mb-4">
+                        <label for="pontoVendaId" class="form-label">Ponto de venda / gaveta</label>
+                        <select id="pontoVendaId"
+                                name="pontoVendaId"
+                                class="form-select"
+                                onchange="this.form.submit()">
+                            @foreach (var ponto in Model.PontosVenda)
+                            {
+                                <option value="@ponto.Value" selected="@ponto.Selected">@ponto.Text</option>
+                            }
+                        </select>
+                        <div class="form-text">
+                            Selecione o PDV que deseja consultar ou abrir. PDVs já ocupados continuarão disponíveis para consulta.
+                        </div>
+                    </form>
+
                     @if (Model.PossuiSessaoAberta)
                     {
                         <div class="d-flex align-items-center gap-2 mb-3">
@@ -79,19 +95,6 @@ else
                         <p class="text-secondary small mb-4">
                             Loja selecionada: <strong>@Model.NomeLoja</strong>
                         </p>
-
-                        <form method="get" class="mb-4">
-                            <label for="pontoVendaId" class="form-label">Ponto de venda / gaveta</label>
-                            <select id="pontoVendaId"
-                                    name="pontoVendaId"
-                                    class="form-select"
-                                    onchange="this.form.submit()">
-                                @foreach (var ponto in Model.PontosVenda)
-                                {
-                                    <option value="@ponto.Value" selected="@ponto.Selected">@ponto.Text</option>
-                                }
-                            </select>
-                        </form>
 
                         @if (Model.Operadores.Count == 0)
                         {
