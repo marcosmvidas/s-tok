@@ -1,0 +1,148 @@
+@page
+@model s_tok.Pages.Caixa.PainelModel
+
+@{
+    ViewData["Title"] = "Painel de controle dos caixas";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Painel de controle dos caixas</h1>
+        <p>Acompanhe os pontos de venda, operadores responsáveis e saldos das sessões em andamento.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-page="/Caixa/Abertura" class="btn btn-primary">
+            Abrir caixa
+        </a>
+        <a asp-page="/Caixa/Painel" class="btn btn-outline-secondary">
+            Atualizar
+        </a>
+    </div>
+</div>
+
+@if (!Model.AcessoValido)
+{
+    <div class="alert alert-warning" role="alert">
+        @(string.IsNullOrWhiteSpace(Model.Mensagem)
+            ? "Não foi possível validar o acesso às informações dos caixas."
+            : Model.Mensagem)
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <section class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">PDVs ativos</div>
+                    <div class="fs-3 fw-semibold">@Model.TotalPontos</div>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-md-4">
+            <section class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">Caixas abertos</div>
+                    <div class="fs-3 fw-semibold text-success">@Model.TotalAbertos</div>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-md-4">
+            <section class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">PDVs disponíveis</div>
+                    <div class="fs-3 fw-semibold">@Model.TotalDisponiveis</div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h5 mb-1">Situação dos pontos de venda</h2>
+                    <p class="text-secondary small mb-0">
+                        O saldo apresentado é o saldo esperado da gaveta, calculado a partir da abertura e das movimentações registradas.
+                    </p>
+                </div>
+                <span class="badge text-bg-light">@Model.TotalPontos PDV(s)</span>
+            </div>
+
+            @if (Model.PontosVenda.Count == 0)
+            {
+                <div class="text-center text-secondary py-5">
+                    Não existem pontos de venda ativos para sua área de acesso.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>PDV</th>
+                                <th>LOJA</th>
+                                <th>OPERADOR</th>
+                                <th>ABERTO EM</th>
+                                <th class="text-end">SALDO ESPERADO</th>
+                                <th class="text-end">SITUAÇÃO</th>
+                                <th class="text-end">AÇÃO</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ponto in Model.PontosVenda)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@ponto.Codigo - @ponto.Nome</div>
+                                    </td>
+                                    <td>@ponto.Loja</td>
+                                    <td>
+                                        @(ponto.PossuiSessaoAberta
+                                            ? ponto.NomeOperador
+                                            : "—")
+                                    </td>
+                                    <td>
+                                        @(ponto.AbertoEm.HasValue
+                                            ? ponto.AbertoEm.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                            : "—")
+                                    </td>
+                                    <td class="text-end fw-semibold">
+                                        @(ponto.SaldoEsperado.HasValue
+                                            ? ponto.SaldoEsperado.Value.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))
+                                            : "—")
+                                    </td>
+                                    <td class="text-end">
+                                        @if (ponto.PossuiSessaoAberta)
+                                        {
+                                            <span class="badge text-bg-success">Aberto</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-secondary">Disponível</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        @if (!ponto.PossuiSessaoAberta)
+                                        {
+                                            <a asp-page="/Caixa/Abertura"
+                                               asp-route-pontoVendaId="@ponto.PontoVendaId"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Abrir caixa
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-secondary small">Em operação</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+}
