@@ -216,6 +216,7 @@ public class AberturaModel : PageModel
             .Select(x => new
             {
                 x.ValorFechamento,
+                x.SaldoRemanescenteGaveta,
                 x.SaldoEsperadoFechamento
             })
             .FirstOrDefaultAsync(HttpContext.RequestAborted);
@@ -223,7 +224,8 @@ public class AberturaModel : PageModel
         PossuiSessaoAnterior = ultimaSessao is not null;
         SaldoAnteriorEsperado = ultimaSessao is null
             ? 0m
-            : ultimaSessao.ValorFechamento
+            : ultimaSessao.SaldoRemanescenteGaveta
+                ?? ultimaSessao.ValorFechamento
                 ?? ultimaSessao.SaldoEsperadoFechamento
                 ?? 0m;
 
