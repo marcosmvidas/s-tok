@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
-using s_tok.Models.Enums;
+using s_tok.Rules.Caixa;
 
 namespace s_tok.Pages.Caixa;
 
@@ -131,7 +131,7 @@ public class PainelModel : PageModel
 
             var sessaoReferencia = sessaoAberta ?? ultimaSessaoFechada;
             var saldoNaGaveta = sessaoAberta is not null
-                ? CalcularSaldo(sessaoAberta)
+                ? CalculadoraSaldoCaixa.Calcular(sessaoAberta)
                 : ultimaSessaoFechada?.SaldoRemanescenteGaveta
                     ?? ultimaSessaoFechada?.ValorFechamento
                     ?? ultimaSessaoFechada?.SaldoEsperadoFechamento
@@ -150,29 +150,6 @@ public class PainelModel : PageModel
                 SaldoNaGaveta = saldoNaGaveta
             };
         }).ToList();
-    }
-
-    private static decimal CalcularSaldo(CaixaSessao sessao)
-    {
-        var saldo = sessao.ValorAbertura;
-
-        foreach (var movimentacao in sessao.Movimentacoes)
-        {
-            saldo += movimentacao.Tipo switch
-            {
-                TipoMovimentacaoCaixa.Suprimento
-                    or TipoMovimentacaoCaixa.Venda
-                    or TipoMovimentacaoCaixa.AjusteEntrada => movimentacao.Valor,
-
-                TipoMovimentacaoCaixa.Sangria
-                    or TipoMovimentacaoCaixa.Devolucao
-                    or TipoMovimentacaoCaixa.AjusteSaida => -movimentacao.Valor,
-
-                _ => 0m
-            };
-        }
-
-        return decimal.Round(saldo, 2, MidpointRounding.AwayFromZero);
     }
 
     public sealed class PontoVendaPainelItem
