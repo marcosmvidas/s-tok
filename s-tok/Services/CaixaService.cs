@@ -252,16 +252,18 @@ public sealed class CaixaService
     {
         if (string.IsNullOrWhiteSpace(identityUserId))
             return ResultadoOperacao<bool>.Falhou(
-                "Não foi possível identificar o usuário responsável.");
+                "Não foi possível identificar o usuário responsável pelo fechamento.");
 
         var usuario = await _userManager.FindByIdAsync(identityUserId);
         if (usuario is null)
             return ResultadoOperacao<bool>.Falhou("Usuário responsável não encontrado.");
 
-        var vinculo = await ObterVinculoEquipeAsync(identityUserId, cancellationToken);
-        if (vinculo is null)
+        var ehSuperAdmin = await _userManager.IsInRoleAsync(usuario, "SuperAdmin");
+        var ehAdmin = await _userManager.IsInRoleAsync(usuario, "Admin");
+
+        if (!ehSuperAdmin && !ehAdmin)
             return ResultadoOperacao<bool>.Falhou(
-                "O usuário não possui vínculo ativo com uma equipe.");
+                "Somente Admin ou SuperAdmin pode realizar o fechamento administrativo do caixa.");
 
         await using var transacao = await _context.Database
             .BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -273,9 +275,16 @@ public sealed class CaixaService
         if (sessao is null)
             return ResultadoOperacao<bool>.Falhou("Sessão de caixa não encontrada.");
 
-        if (sessao.EquipeId != vinculo.EquipeId)
-            return ResultadoOperacao<bool>.Falhou(
-                "Você não tem permissão para fechar a sessão de outro operador.");
+        if (sessao.FechadoEm.HasValue)
+            return ResultadoOperacao<bool>.Falhou("Esta sessão de caixa já foi fechada.");
+
+        if (!ehSuperAdmin)
+        {
+            var vinculo = await ObterVinculoEquipeAsync(identityUserId, cancellationToken);
+            if (vinculo?.LojaId != sessao.LojaId)
+                return ResultadoOperacao<bool>.Falhou(
+                    "Seu usuário Admin não possui autorização para fechar caixas desta loja.");
+        }
 
         var saldoEsperado = CalcularSaldo(sessao);
         var validacao = _regraAberturaFechamento.ValidarFechamento(
@@ -293,6 +302,7 @@ public sealed class CaixaService
         sessao.MotivoFechamento = string.IsNullOrWhiteSpace(motivoFechamento)
             ? null
             : motivoFechamento.Trim();
+        // Registra o gestor que executou o fechamento, não o operador da sessão.
         sessao.FechadoPorIdentityUserId = identityUserId;
 
         await _context.SaveChangesAsync(cancellationToken);
