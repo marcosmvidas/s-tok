@@ -77,6 +77,32 @@
                         </div>
 
                         <div class="mb-3">
+                            <label asp-for="Entrada.ValorRetirado" class="form-label">
+                                Valor que o gestor retirará da gaveta
+                            </label>
+                            <input asp-for="Entrada.ValorRetirado"
+                                   class="form-control"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   inputmode="decimal" />
+                            <span asp-validation-for="Entrada.ValorRetirado" class="text-danger"></span>
+                            <div class="form-text">Informe zero para manter todo o dinheiro na gaveta ou o valor da retirada parcial/total.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Entrada.MotivoRetirada" class="form-label">
+                                Justificativa da retirada
+                            </label>
+                            <textarea asp-for="Entrada.MotivoRetirada"
+                                      class="form-control"
+                                      rows="2"
+                                      maxlength="250"
+                                      placeholder="Obrigatória quando houver retirada."></textarea>
+                            <span asp-validation-for="Entrada.MotivoRetirada" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
                             <label asp-for="Entrada.MotivoFechamento" class="form-label">
                                 Justificativa da divergência (se houver)
                             </label>
@@ -88,8 +114,8 @@
                             <span asp-validation-for="Entrada.MotivoFechamento" class="text-danger"></span>
                         </div>
 
-                        <div class="alert alert-warning small">
-                            O fechamento encerra a sessão do operador, mas não registra retirada automática do dinheiro da gaveta. O saldo contado será considerado na próxima abertura deste PDV.
+                        <div class="alert alert-info small">
+                            O gestor pode manter todo o dinheiro, retirar uma parte ou zerar a gaveta. O saldo remanescente será registrado e utilizado como referência na próxima abertura deste PDV.
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100"
