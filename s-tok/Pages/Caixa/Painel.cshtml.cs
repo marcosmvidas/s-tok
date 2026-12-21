@@ -132,7 +132,8 @@ public class PainelModel : PageModel
             var sessaoReferencia = sessaoAberta ?? ultimaSessaoFechada;
             var saldoNaGaveta = sessaoAberta is not null
                 ? CalcularSaldo(sessaoAberta)
-                : ultimaSessaoFechada?.ValorFechamento
+                : ultimaSessaoFechada?.SaldoRemanescenteGaveta
+                    ?? ultimaSessaoFechada?.ValorFechamento
                     ?? ultimaSessaoFechada?.SaldoEsperadoFechamento
                     ?? 0m;
 
