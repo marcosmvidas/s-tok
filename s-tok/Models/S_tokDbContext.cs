@@ -202,6 +202,9 @@ namespace s_tok.Models
                 e.Property(x => x.MotivoFechamento)
                     .HasMaxLength(250);
 
+                e.Property(x => x.MotivoRetiradaFechamento)
+                    .HasMaxLength(250);
+
                 e.Property(x => x.MotivoDivergenciaAbertura)
                     .HasMaxLength(250);
 
