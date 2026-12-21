@@ -174,6 +174,7 @@ public sealed class CaixaService
             .ThenByDescending(x => x.Id)
             .Select(x => new
             {
+                x.SaldoRemanescenteGaveta,
                 x.ValorFechamento,
                 x.SaldoEsperadoFechamento
             })
@@ -181,7 +182,8 @@ public sealed class CaixaService
 
         var saldoAnteriorEsperado = ultimaSessao is null
             ? 0m
-            : ultimaSessao.ValorFechamento
+            : ultimaSessao.SaldoRemanescenteGaveta
+                ?? ultimaSessao.ValorFechamento
                 ?? ultimaSessao.SaldoEsperadoFechamento
                 ?? 0m;
 
@@ -288,7 +290,7 @@ public sealed class CaixaService
                     "Seu usuário Admin não possui autorização para fechar caixas desta loja.");
         }
 
-        var saldoEsperado = CalcularSaldo(sessao);
+        var saldoEsperado = CalculadoraSaldoCaixa.Calcular(sessao);
         var validacao = _regraAberturaFechamento.ValidarFechamento(
             sessao, valorContado, motivoFechamento, saldoEsperado);
 
@@ -431,28 +433,6 @@ public sealed class CaixaService
             .Where(x => x.PessoaId == pessoaId.Value && x.Ativo)
             .Select(x => new VinculoEquipeCaixa(x.Id, x.LojaId))
             .SingleOrDefaultAsync(cancellationToken);
-    }
-
-    private static decimal CalcularSaldo(CaixaSessao sessao)
-    {
-        var saldo = sessao.ValorAbertura;
-
-        foreach (var movimentacao in sessao.Movimentacoes)
-        {
-            saldo += movimentacao.Tipo switch
-            {
-                TipoMovimentacaoCaixa.Suprimento => movimentacao.Valor,
-                TipoMovimentacaoCaixa.Venda => movimentacao.Valor,
-                TipoMovimentacaoCaixa.AjusteEntrada => movimentacao.Valor,
-                TipoMovimentacaoCaixa.Sangria => -movimentacao.Valor,
-                TipoMovimentacaoCaixa.Devolucao => -movimentacao.Valor,
-                TipoMovimentacaoCaixa.RetiradaFechamento => -movimentacao.Valor,
-                TipoMovimentacaoCaixa.AjusteSaida => -movimentacao.Valor,
-                _ => 0m
-            };
-        }
-
-        return decimal.Round(saldo, 2, MidpointRounding.AwayFromZero);
     }
 
     private sealed record VinculoEquipeCaixa(int EquipeId, int? LojaId);
