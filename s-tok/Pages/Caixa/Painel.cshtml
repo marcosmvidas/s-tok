@@ -134,7 +134,11 @@ else
                                         }
                                         else
                                         {
-                                            <span class="text-secondary small">Em operação</span>
+                                            <a asp-page="/Caixa/Fechamento"
+                                               asp-route-id="@ponto.CaixaSessaoId"
+                                               class="btn btn-sm btn-outline-danger">
+                                                Fechar caixa
+                                            </a>
                                         }
                                     </td>
                                 </tr>
