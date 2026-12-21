@@ -8,7 +8,7 @@
 <div class="page-heading">
     <div>
         <h1>Painel de controle dos caixas</h1>
-        <p>Acompanhe os pontos de venda, operadores responsáveis e saldos das sessões em andamento.</p>
+        <p>Acompanhe os pontos de venda, operadores responsáveis e valores disponíveis nas gavetas.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a asp-page="/Caixa/Abertura" class="btn btn-primary">
@@ -63,7 +63,7 @@ else
                 <div>
                     <h2 class="h5 mb-1">Situação dos pontos de venda</h2>
                     <p class="text-secondary small mb-0">
-                        O saldo apresentado é o saldo esperado da gaveta, calculado a partir da abertura e das movimentações registradas.
+                        Em caixas abertos, mostra o saldo calculado pelas movimentações. Em caixas fechados, mostra o último valor contado no fechamento.
                     </p>
                 </div>
                 <span class="badge text-bg-light">@Model.TotalPontos PDV(s)</span>
@@ -85,7 +85,7 @@ else
                                 <th>LOJA</th>
                                 <th>OPERADOR</th>
                                 <th>ABERTO EM</th>
-                                <th class="text-end">SALDO ESPERADO</th>
+                                <th class="text-end">SALDO NA GAVETA</th>
                                 <th class="text-end">SITUAÇÃO</th>
                                 <th class="text-end">AÇÃO</th>
                             </tr>
@@ -109,9 +109,7 @@ else
                                             : "—")
                                     </td>
                                     <td class="text-end fw-semibold">
-                                        @(ponto.SaldoEsperado.HasValue
-                                            ? ponto.SaldoEsperado.Value.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))
-                                            : "—")
+                                        @ponto.SaldoNaGaveta.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))
                                     </td>
                                     <td class="text-end">
                                         @if (ponto.PossuiSessaoAberta)
