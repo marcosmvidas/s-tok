@@ -45,6 +45,11 @@ namespace s_tok.Models
         public DateTime? FechadoEm { get; set; }
         /// <summary>Valor físico contado pelo operador no fechamento.</summary>
         public decimal? ValorFechamento { get; set; }
+        /// <summary>Valor retirado fisicamente da gaveta pelo gestor no fechamento.</summary>
+        public decimal? ValorRetiradoFechamento { get; set; }
+        /// <summary>Valor contado menos a retirada; referência física para a próxima abertura.</summary>
+        public decimal? SaldoRemanescenteGaveta { get; set; }
+        public string? MotivoRetiradaFechamento { get; set; }
         public decimal? SaldoEsperadoFechamento { get; set; }
         /// <summary>Valor contado menos o saldo esperado.</summary>
         public decimal? DiferencaFechamento { get; set; }
