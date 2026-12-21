@@ -1,0 +1,104 @@
+@page "{id:int}"
+@model s_tok.Pages.Caixa.FechamentoModel
+
+@{
+    ViewData["Title"] = "Fechamento do caixa";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Fechamento do caixa</h1>
+        <p>Confira o dinheiro físico da gaveta e registre o encerramento da sessão.</p>
+    </div>
+    <a asp-page="/Caixa/Painel" class="btn btn-outline-secondary">
+        Voltar ao painel
+    </a>
+</div>
+
+@if (Model.Sessao is not null)
+{
+    <div class="row g-4">
+        <div class="col-12 col-xl-7">
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Identificação da sessão</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Loja</dt>
+                        <dd class="col-sm-8">@Model.Sessao.Loja</dd>
+
+                        <dt class="col-sm-4">Ponto de venda</dt>
+                        <dd class="col-sm-8">@Model.Sessao.PontoVenda</dd>
+
+                        <dt class="col-sm-4">Operador</dt>
+                        <dd class="col-sm-8">@Model.Sessao.Operador</dd>
+
+                        <dt class="col-sm-4">Aberto em</dt>
+                        <dd class="col-sm-8">@Model.Sessao.AbertoEm.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+
+                        <dt class="col-sm-4">Saldo inicial</dt>
+                        <dd class="col-sm-8">@Model.Sessao.SaldoInicial.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</dd>
+
+                        <dt class="col-sm-4">Movimentações</dt>
+                        <dd class="col-sm-8">@Model.Sessao.QuantidadeMovimentacoes</dd>
+                    </dl>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-5">
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-2">Conferência da gaveta</h2>
+                    <p class="text-secondary small">
+                        Conte o dinheiro físico existente na gaveta. O sistema compara o valor informado com o saldo esperado.
+                    </p>
+
+                    <div class="rounded bg-light p-3 mb-3">
+                        <div class="text-secondary small">Saldo esperado</div>
+                        <div class="fs-3 fw-semibold">
+                            @Model.Sessao.SaldoEsperado.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))
+                        </div>
+                    </div>
+
+                    <form method="post" asp-page-handler="Fechar">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Entrada.ValorContado" class="form-label">
+                                Valor físico contado
+                            </label>
+                            <input asp-for="Entrada.ValorContado"
+                                   class="form-control"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   inputmode="decimal" />
+                            <span asp-validation-for="Entrada.ValorContado" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Entrada.MotivoFechamento" class="form-label">
+                                Justificativa da divergência (se houver)
+                            </label>
+                            <textarea asp-for="Entrada.MotivoFechamento"
+                                      class="form-control"
+                                      rows="3"
+                                      maxlength="250"
+                                      placeholder="Informe o motivo caso o valor contado seja diferente do esperado."></textarea>
+                            <span asp-validation-for="Entrada.MotivoFechamento" class="text-danger"></span>
+                        </div>
+
+                        <div class="alert alert-warning small">
+                            O fechamento encerra a sessão do operador, mas não registra retirada automática do dinheiro da gaveta. O saldo contado será considerado na próxima abertura deste PDV.
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100"
+                                onclick="return confirm('Confirma o fechamento desta sessão após conferir o dinheiro físico?');">
+                            Confirmar fechamento
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+}
