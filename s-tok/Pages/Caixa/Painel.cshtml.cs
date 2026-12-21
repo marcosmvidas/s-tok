@@ -116,6 +116,7 @@ public class PainelModel : PageModel
             return new PontoVendaPainelItem
             {
                 PontoVendaId = ponto.Id,
+                CaixaSessaoId = sessao?.Id,
                 Codigo = ponto.Codigo,
                 Nome = ponto.Nome,
                 Loja = ponto.Loja,
@@ -153,6 +154,7 @@ public class PainelModel : PageModel
     public sealed class PontoVendaPainelItem
     {
         public int PontoVendaId { get; set; }
+        public int? CaixaSessaoId { get; set; }
         public string Codigo { get; set; } = string.Empty;
         public string Nome { get; set; } = string.Empty;
         public string Loja { get; set; } = string.Empty;
