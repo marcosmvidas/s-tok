@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
-using s_tok.Models.Enums;
+using s_tok.Rules.Caixa;
 using s_tok.Services;
 
 namespace s_tok.Pages.Caixa;
@@ -141,34 +141,11 @@ public class FechamentoModel : PageModel
             Operador = sessao.Equipe?.Pessoa?.Nome ?? "Operador não identificado",
             AbertoEm = sessao.AbertoEm,
             SaldoInicial = sessao.ValorAbertura,
-            SaldoEsperado = CalcularSaldo(sessao),
+            SaldoEsperado = CalculadoraSaldoCaixa.Calcular(sessao),
             QuantidadeMovimentacoes = sessao.Movimentacoes.Count
         };
 
         return null;
-    }
-
-    private static decimal CalcularSaldo(CaixaSessao sessao)
-    {
-        var saldo = sessao.ValorAbertura;
-
-        foreach (var movimentacao in sessao.Movimentacoes)
-        {
-            saldo += movimentacao.Tipo switch
-            {
-                TipoMovimentacaoCaixa.Suprimento
-                    or TipoMovimentacaoCaixa.Venda
-                    or TipoMovimentacaoCaixa.AjusteEntrada => movimentacao.Valor,
-
-                TipoMovimentacaoCaixa.Sangria
-                    or TipoMovimentacaoCaixa.Devolucao
-                    or TipoMovimentacaoCaixa.AjusteSaida => -movimentacao.Valor,
-
-                _ => 0m
-            };
-        }
-
-        return decimal.Round(saldo, 2, MidpointRounding.AwayFromZero);
     }
 
     public sealed class EntradaFechamento
