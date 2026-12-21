@@ -24,5 +24,8 @@ public enum TipoMovimentacaoCaixa
     AjusteEntrada = 5,
 
     [Display(Name = "Ajuste de saída")]
-    AjusteSaida = 6
+    AjusteSaida = 6,
+
+    [Display(Name = "Retirada no fechamento")]
+    RetiradaFechamento = 7
 }
