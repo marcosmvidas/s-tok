@@ -59,7 +59,9 @@ public class FechamentoModel : PageModel
         var resultado = await _caixaService.FecharCaixaAsync(
             id,
             Entrada.ValorContado,
+            Entrada.ValorRetirado,
             Entrada.MotivoFechamento,
+            Entrada.MotivoRetirada,
             identityUserId,
             HttpContext.RequestAborted);
 
@@ -175,8 +177,15 @@ public class FechamentoModel : PageModel
             ErrorMessage = "Informe um valor contado válido.")]
         public decimal ValorContado { get; set; }
 
+        [Range(typeof(decimal), "0", "9999999999999999",
+            ErrorMessage = "Informe um valor retirado válido.")]
+        public decimal ValorRetirado { get; set; }
+
         [StringLength(250, ErrorMessage = "O motivo deve ter no máximo 250 caracteres.")]
         public string? MotivoFechamento { get; set; }
+
+        [StringLength(250, ErrorMessage = "A justificativa da retirada deve ter no máximo 250 caracteres.")]
+        public string? MotivoRetirada { get; set; }
 
         public int CaixaSessaoId { get; set; }
     }
