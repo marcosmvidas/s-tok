@@ -246,7 +246,9 @@ public sealed class CaixaService
     public async Task<ResultadoOperacao<bool>> FecharCaixaAsync(
         int caixaSessaoId,
         decimal valorContado,
+        decimal valorRetirado,
         string? motivoFechamento,
+        string? motivoRetirada,
         string identityUserId,
         CancellationToken cancellationToken = default)
     {
@@ -290,6 +292,20 @@ public sealed class CaixaService
         var validacao = _regraAberturaFechamento.ValidarFechamento(
             sessao, valorContado, motivoFechamento, saldoEsperado);
 
+        if (valorRetirado < 0
+            || valorRetirado > valorContado
+            || valorRetirado != decimal.Round(valorRetirado, 2, MidpointRounding.AwayFromZero))
+            return ResultadoOperacao<bool>.Falhou(
+                "O valor retirado deve ser válido e não pode superar o dinheiro contado.");
+
+        if (valorRetirado > 0 && string.IsNullOrWhiteSpace(motivoRetirada))
+            return ResultadoOperacao<bool>.Falhou(
+                "Informe a justificativa da retirada realizada no fechamento.");
+
+        if (motivoRetirada?.Trim().Length is > 250)
+            return ResultadoOperacao<bool>.Falhou(
+                "A justificativa da retirada deve possuir no máximo 250 caracteres.");
+
         if (!validacao.Permitido)
             return ResultadoOperacao<bool>.Falhou(
                 validacao.Motivo ?? "Não foi possível fechar o caixa.");
@@ -299,11 +315,31 @@ public sealed class CaixaService
             valorContado, 2, MidpointRounding.AwayFromZero);
         sessao.SaldoEsperadoFechamento = saldoEsperado;
         sessao.DiferencaFechamento = sessao.ValorFechamento - saldoEsperado;
+        sessao.ValorRetiradoFechamento = decimal.Round(
+            valorRetirado, 2, MidpointRounding.AwayFromZero);
+        sessao.SaldoRemanescenteGaveta = decimal.Round(
+            valorContado - valorRetirado, 2, MidpointRounding.AwayFromZero);
+        sessao.MotivoRetiradaFechamento = string.IsNullOrWhiteSpace(motivoRetirada)
+            ? null
+            : motivoRetirada.Trim();
         sessao.MotivoFechamento = string.IsNullOrWhiteSpace(motivoFechamento)
             ? null
             : motivoFechamento.Trim();
         // Registra o gestor que executou o fechamento, não o operador da sessão.
         sessao.FechadoPorIdentityUserId = identityUserId;
+
+        if (valorRetirado > 0)
+        {
+            _context.MovimentacoesCaixa.Add(new MovimentacaoCaixa
+            {
+                CaixaSessaoId = sessao.Id,
+                Tipo = TipoMovimentacaoCaixa.RetiradaFechamento,
+                Valor = decimal.Round(valorRetirado, 2, MidpointRounding.AwayFromZero),
+                Motivo = motivoRetirada!.Trim(),
+                DataHora = sessao.FechadoEm.Value,
+                ResponsavelIdentityUserId = identityUserId
+            });
+        }
 
         await _context.SaveChangesAsync(cancellationToken);
         await transacao.CommitAsync(cancellationToken);
@@ -410,6 +446,7 @@ public sealed class CaixaService
                 TipoMovimentacaoCaixa.AjusteEntrada => movimentacao.Valor,
                 TipoMovimentacaoCaixa.Sangria => -movimentacao.Valor,
                 TipoMovimentacaoCaixa.Devolucao => -movimentacao.Valor,
+                TipoMovimentacaoCaixa.RetiradaFechamento => -movimentacao.Valor,
                 TipoMovimentacaoCaixa.AjusteSaida => -movimentacao.Valor,
                 _ => 0m
             };
