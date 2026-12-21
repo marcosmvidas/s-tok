@@ -83,8 +83,8 @@ else
                             <tr>
                                 <th>PDV</th>
                                 <th>LOJA</th>
-                                <th>OPERADOR</th>
-                                <th>ABERTO EM</th>
+                                <th>OPERADOR / ÚLTIMO OPERADOR</th>
+                                <th>ÚLTIMA ABERTURA</th>
                                 <th class="text-end">SALDO NA GAVETA</th>
                                 <th class="text-end">SITUAÇÃO</th>
                                 <th class="text-end">AÇÃO</th>
@@ -99,9 +99,9 @@ else
                                     </td>
                                     <td>@ponto.Loja</td>
                                     <td>
-                                        @(ponto.PossuiSessaoAberta
-                                            ? ponto.NomeOperador
-                                            : "—")
+                                        @(string.IsNullOrWhiteSpace(ponto.NomeOperador)
+                                            ? "—"
+                                            : ponto.NomeOperador)
                                     </td>
                                     <td>
                                         @(ponto.AbertoEm.HasValue
