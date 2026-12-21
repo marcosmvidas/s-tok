@@ -109,21 +109,44 @@ public class PainelModel : PageModel
             .Where(x => x.PontoVendaId.HasValue)
             .ToDictionary(x => x.PontoVendaId!.Value);
 
+        var ultimasSessoesFechadas = await _context.CaixaSessoes
+            .AsNoTracking()
+            .Where(x => x.PontoVendaId.HasValue
+                && pontoIds.Contains(x.PontoVendaId.Value)
+                && x.FechadoEm.HasValue)
+            .Include(x => x.Equipe)
+                .ThenInclude(x => x!.Pessoa)
+            .OrderByDescending(x => x.FechadoEm)
+            .ToListAsync(HttpContext.RequestAborted);
+
+        var ultimaSessaoFechadaPorPonto = ultimasSessoesFechadas
+            .Where(x => x.PontoVendaId.HasValue)
+            .GroupBy(x => x.PontoVendaId!.Value)
+            .ToDictionary(grupo => grupo.Key, grupo => grupo.First());
+
         PontosVenda = pontos.Select(ponto =>
         {
-            sessoesPorPonto.TryGetValue(ponto.Id, out var sessao);
+            sessoesPorPonto.TryGetValue(ponto.Id, out var sessaoAberta);
+            ultimaSessaoFechadaPorPonto.TryGetValue(ponto.Id, out var ultimaSessaoFechada);
+
+            var sessaoReferencia = sessaoAberta ?? ultimaSessaoFechada;
+            var saldoNaGaveta = sessaoAberta is not null
+                ? CalcularSaldo(sessaoAberta)
+                : ultimaSessaoFechada?.ValorFechamento
+                    ?? ultimaSessaoFechada?.SaldoEsperadoFechamento
+                    ?? 0m;
 
             return new PontoVendaPainelItem
             {
                 PontoVendaId = ponto.Id,
-                CaixaSessaoId = sessao?.Id,
+                CaixaSessaoId = sessaoAberta?.Id,
                 Codigo = ponto.Codigo,
                 Nome = ponto.Nome,
                 Loja = ponto.Loja,
-                PossuiSessaoAberta = sessao is not null,
-                NomeOperador = sessao?.Equipe?.Pessoa?.Nome ?? string.Empty,
-                AbertoEm = sessao?.AbertoEm,
-                SaldoEsperado = sessao is null ? null : CalcularSaldo(sessao)
+                PossuiSessaoAberta = sessaoAberta is not null,
+                NomeOperador = sessaoReferencia?.Equipe?.Pessoa?.Nome ?? string.Empty,
+                AbertoEm = sessaoReferencia?.AbertoEm,
+                SaldoNaGaveta = saldoNaGaveta
             };
         }).ToList();
     }
@@ -161,6 +184,6 @@ public class PainelModel : PageModel
         public bool PossuiSessaoAberta { get; set; }
         public string NomeOperador { get; set; } = string.Empty;
         public DateTime? AbertoEm { get; set; }
-        public decimal? SaldoEsperado { get; set; }
+        public decimal SaldoNaGaveta { get; set; }
     }
 }
