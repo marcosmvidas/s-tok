@@ -1,9 +1,9 @@
 using System.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using s_tok.Models;
 using s_tok.Models.Enums;
 using s_tok.Rules.Caixa;
+using s_tok.Services.Autorizacao;
 
 namespace s_tok.Services;
 
@@ -14,20 +14,20 @@ namespace s_tok.Services;
 public sealed class CaixaService
 {
     private readonly S_tokDbContext _context;
-    private readonly UserManager<IdentityUser> _userManager;
+    private readonly CaixaAutorizacaoService _autorizacao;
     private readonly CaixaConsultaService _consultas;
     private readonly RegraMovimentacaoCaixa _regraMovimentacao;
     private readonly RegraAberturaFechamentoCaixa _regraAberturaFechamento;
 
     public CaixaService(
         S_tokDbContext context,
-        UserManager<IdentityUser> userManager,
+        CaixaAutorizacaoService autorizacao,
         CaixaConsultaService consultas,
         RegraMovimentacaoCaixa regraMovimentacao,
         RegraAberturaFechamentoCaixa regraAberturaFechamento)
     {
         _context = context;
-        _userManager = userManager;
+        _autorizacao = autorizacao;
         _consultas = consultas;
         _regraMovimentacao = regraMovimentacao;
         _regraAberturaFechamento = regraAberturaFechamento;
@@ -48,14 +48,13 @@ public sealed class CaixaService
             return ResultadoOperacao<int>.Falhou(
                 "Não foi possível identificar o usuário que está realizando a abertura.");
 
-        var usuarioAbertura = await _userManager.FindByIdAsync(usuarioAberturaIdentityUserId);
-        if (usuarioAbertura is null)
+        var perfilAbertura = await _autorizacao.ObterPerfilAsync(
+            usuarioAberturaIdentityUserId);
+
+        if (perfilAbertura is null)
             return ResultadoOperacao<int>.Falhou("Usuário responsável pela abertura não encontrado.");
 
-        var ehSuperAdmin = await _userManager.IsInRoleAsync(usuarioAbertura, "SuperAdmin");
-        var ehAdmin = await _userManager.IsInRoleAsync(usuarioAbertura, "Admin");
-
-        if (!ehSuperAdmin && !ehAdmin)
+        if (!perfilAbertura.EhSuperAdmin && !perfilAbertura.EhAdmin)
             return ResultadoOperacao<int>.Falhou(
                 "Somente usuários Admin ou SuperAdmin podem realizar a abertura administrativa do caixa.");
 
@@ -73,38 +72,32 @@ public sealed class CaixaService
             return ResultadoOperacao<int>.Falhou(
                 "O operador selecionado ainda não possui acesso ao sistema.");
 
-        var operador = await _userManager.FindByIdAsync(equipe.IdentityUserId);
-        if (operador is null || !await _userManager.IsInRoleAsync(operador, "Operador"))
+        var perfilOperador = await _autorizacao.ObterPerfilAsync(equipe.IdentityUserId);
+        if (perfilOperador is null || !perfilOperador.EhOperador)
             return ResultadoOperacao<int>.Falhou(
                 "O membro selecionado não possui uma conta ativa com perfil Operador.");
 
         // Administradores comuns só podem abrir caixas da loja à qual estão vinculados.
         // O SuperAdmin mantém acesso administrativo a todas as lojas ativas.
-        if (!ehSuperAdmin)
-        {
-            var vinculoAdministrador = await _consultas.ObterVinculoEquipeAtivoAsync(
-                usuarioAberturaIdentityUserId, cancellationToken);
-
-            if (vinculoAdministrador?.LojaId != equipe.LojaId)
-                return ResultadoOperacao<int>.Falhou(
-                    "Seu usuário Admin não possui autorização para abrir caixas desta loja.");
-        }
+        if (!await _autorizacao.PodeAdministrarLojaAsync(
+            perfilAbertura,
+            usuarioAberturaIdentityUserId,
+            equipe.LojaId.Value,
+            cancellationToken))
+            return ResultadoOperacao<int>.Falhou(
+                "Seu usuário Admin não possui autorização para abrir caixas desta loja.");
 
         if (string.IsNullOrWhiteSpace(responsavelEntregaIdentityUserId))
             return ResultadoOperacao<int>.Falhou("Selecione quem entregou o fundo.");
 
-        var responsavelEntrega = await _userManager.FindByIdAsync(
+        var perfilResponsavelEntrega = await _autorizacao.ObterPerfilAsync(
             responsavelEntregaIdentityUserId);
 
-        if (responsavelEntrega is null)
+        if (perfilResponsavelEntrega is null)
             return ResultadoOperacao<int>.Falhou(
                 "Selecione um responsável válido pela entrega do fundo.");
 
-        var responsavelAutorizado =
-            await _userManager.IsInRoleAsync(responsavelEntrega, "Admin")
-            || await _userManager.IsInRoleAsync(responsavelEntrega, "SuperAdmin");
-
-        if (!responsavelAutorizado)
+        if (!perfilResponsavelEntrega.EhAdmin && !perfilResponsavelEntrega.EhSuperAdmin)
             return ResultadoOperacao<int>.Falhou(
                 "O responsável pela entrega deve possuir perfil Admin ou SuperAdmin.");
 
@@ -233,14 +226,11 @@ public sealed class CaixaService
             return ResultadoOperacao<bool>.Falhou(
                 "Não foi possível identificar o usuário responsável pelo fechamento.");
 
-        var usuario = await _userManager.FindByIdAsync(identityUserId);
-        if (usuario is null)
+        var perfilUsuario = await _autorizacao.ObterPerfilAsync(identityUserId);
+        if (perfilUsuario is null)
             return ResultadoOperacao<bool>.Falhou("Usuário responsável não encontrado.");
 
-        var ehSuperAdmin = await _userManager.IsInRoleAsync(usuario, "SuperAdmin");
-        var ehAdmin = await _userManager.IsInRoleAsync(usuario, "Admin");
-
-        if (!ehSuperAdmin && !ehAdmin)
+        if (!perfilUsuario.EhSuperAdmin && !perfilUsuario.EhAdmin)
             return ResultadoOperacao<bool>.Falhou(
                 "Somente Admin ou SuperAdmin pode realizar o fechamento administrativo do caixa.");
 
@@ -257,13 +247,13 @@ public sealed class CaixaService
         if (sessao.FechadoEm.HasValue)
             return ResultadoOperacao<bool>.Falhou("Esta sessão de caixa já foi fechada.");
 
-        if (!ehSuperAdmin)
-        {
-            var vinculo = await _consultas.ObterVinculoEquipeAtivoAsync(identityUserId, cancellationToken);
-            if (vinculo?.LojaId != sessao.LojaId)
-                return ResultadoOperacao<bool>.Falhou(
-                    "Seu usuário Admin não possui autorização para fechar caixas desta loja.");
-        }
+        if (!await _autorizacao.PodeAdministrarLojaAsync(
+            perfilUsuario,
+            identityUserId,
+            sessao.LojaId,
+            cancellationToken))
+            return ResultadoOperacao<bool>.Falhou(
+                "Seu usuário Admin não possui autorização para fechar caixas desta loja.");
 
         var saldoEsperado = CalculadoraSaldoCaixa.Calcular(sessao);
         var validacao = _regraAberturaFechamento.ValidarFechamento(
@@ -336,8 +326,8 @@ public sealed class CaixaService
             return ResultadoOperacao<int>.Falhou(
                 "Não foi possível identificar o usuário responsável.");
 
-        var usuario = await _userManager.FindByIdAsync(identityUserId);
-        if (usuario is null)
+        var perfilUsuario = await _autorizacao.ObterPerfilAsync(identityUserId);
+        if (perfilUsuario is null)
             return ResultadoOperacao<int>.Falhou("Usuário responsável não encontrado.");
 
         var vinculo = await _consultas.ObterVinculoEquipeAtivoAsync(identityUserId, cancellationToken);
@@ -345,9 +335,8 @@ public sealed class CaixaService
             return ResultadoOperacao<int>.Falhou(
                 "O usuário não possui vínculo ativo com uma equipe.");
 
-        var roles = await _userManager.GetRolesAsync(usuario);
-        var possuiPermissaoDeAjuste = roles.Contains("SuperAdmin")
-            || roles.Contains("Admin");
+        var possuiPermissaoDeAjuste =
+            perfilUsuario.EhSuperAdmin || perfilUsuario.EhAdmin;
 
         // Serializa a leitura do saldo e a gravação para evitar que duas
         // sangrias concorrentes utilizem o mesmo saldo anterior.
