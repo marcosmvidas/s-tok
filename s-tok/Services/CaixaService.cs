@@ -15,17 +15,20 @@ public sealed class CaixaService
 {
     private readonly S_tokDbContext _context;
     private readonly UserManager<IdentityUser> _userManager;
+    private readonly CaixaConsultaService _consultas;
     private readonly RegraMovimentacaoCaixa _regraMovimentacao;
     private readonly RegraAberturaFechamentoCaixa _regraAberturaFechamento;
 
     public CaixaService(
         S_tokDbContext context,
         UserManager<IdentityUser> userManager,
+        CaixaConsultaService consultas,
         RegraMovimentacaoCaixa regraMovimentacao,
         RegraAberturaFechamentoCaixa regraAberturaFechamento)
     {
         _context = context;
         _userManager = userManager;
+        _consultas = consultas;
         _regraMovimentacao = regraMovimentacao;
         _regraAberturaFechamento = regraAberturaFechamento;
     }
@@ -59,19 +62,8 @@ public sealed class CaixaService
         if (equipeId <= 0)
             return ResultadoOperacao<int>.Falhou("Selecione o operador que assumirá o caixa.");
 
-        var equipe = await _context.Equipe
-            .AsNoTracking()
-            .Where(x => x.Id == equipeId && x.Ativo)
-            .Select(x => new
-            {
-                x.Id,
-                x.LojaId,
-                NomeOperador = x.Pessoa.Nome,
-                IdentityUserId = x.Pessoa.Usuario != null
-                    ? x.Pessoa.Usuario.IdentityUserId
-                    : null
-            })
-            .SingleOrDefaultAsync(cancellationToken);
+        var equipe = await _consultas.ObterOperadorAtivoAsync(
+            equipeId, cancellationToken);
 
         if (equipe is null || !equipe.LojaId.HasValue)
             return ResultadoOperacao<int>.Falhou(
@@ -166,26 +158,9 @@ public sealed class CaixaService
             return ResultadoOperacao<int>.Falhou(
                 "Este PDV já possui uma sessão aberta por outro operador.");
 
-        var ultimaSessao = await _context.CaixaSessoes
-            .AsNoTracking()
-            .Where(x => x.PontoVendaId == pontoVendaId
-                && x.FechadoEm.HasValue)
-            .OrderByDescending(x => x.FechadoEm)
-            .ThenByDescending(x => x.Id)
-            .Select(x => new
-            {
-                x.SaldoRemanescenteGaveta,
-                x.ValorFechamento,
-                x.SaldoEsperadoFechamento
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        var saldoAnteriorEsperado = ultimaSessao is null
-            ? 0m
-            : ultimaSessao.SaldoRemanescenteGaveta
-                ?? ultimaSessao.ValorFechamento
-                ?? ultimaSessao.SaldoEsperadoFechamento
-                ?? 0m;
+        var saldoAnteriorEsperado =
+            await _consultas.ObterSaldoReferenciaUltimaSessaoAsync(
+                pontoVendaId, cancellationToken);
 
         var diferencaSaldoAnterior =
             saldoAnteriorConferido - saldoAnteriorEsperado;
