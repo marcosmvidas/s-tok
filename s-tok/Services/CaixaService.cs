@@ -90,7 +90,7 @@ public sealed class CaixaService
         // O SuperAdmin mantém acesso administrativo a todas as lojas ativas.
         if (!ehSuperAdmin)
         {
-            var vinculoAdministrador = await ObterVinculoEquipeAsync(
+            var vinculoAdministrador = await _consultas.ObterVinculoEquipeAtivoAsync(
                 usuarioAberturaIdentityUserId, cancellationToken);
 
             if (vinculoAdministrador?.LojaId != equipe.LojaId)
@@ -284,7 +284,7 @@ public sealed class CaixaService
 
         if (!ehSuperAdmin)
         {
-            var vinculo = await ObterVinculoEquipeAsync(identityUserId, cancellationToken);
+            var vinculo = await _consultas.ObterVinculoEquipeAtivoAsync(identityUserId, cancellationToken);
             if (vinculo?.LojaId != sessao.LojaId)
                 return ResultadoOperacao<bool>.Falhou(
                     "Seu usuário Admin não possui autorização para fechar caixas desta loja.");
@@ -365,7 +365,7 @@ public sealed class CaixaService
         if (usuario is null)
             return ResultadoOperacao<int>.Falhou("Usuário responsável não encontrado.");
 
-        var vinculo = await ObterVinculoEquipeAsync(identityUserId, cancellationToken);
+        var vinculo = await _consultas.ObterVinculoEquipeAtivoAsync(identityUserId, cancellationToken);
         if (vinculo is null)
             return ResultadoOperacao<int>.Falhou(
                 "O usuário não possui vínculo ativo com uma equipe.");
@@ -415,25 +415,4 @@ public sealed class CaixaService
         return ResultadoOperacao<int>.Concluida(movimentacao.Id);
     }
 
-    private async Task<VinculoEquipeCaixa?> ObterVinculoEquipeAsync(
-        string identityUserId,
-        CancellationToken cancellationToken)
-    {
-        var pessoaId = await _context.Usuarios
-            .AsNoTracking()
-            .Where(x => x.IdentityUserId == identityUserId)
-            .Select(x => x.PessoaId)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        if (!pessoaId.HasValue)
-            return null;
-
-        return await _context.Equipe
-            .AsNoTracking()
-            .Where(x => x.PessoaId == pessoaId.Value && x.Ativo)
-            .Select(x => new VinculoEquipeCaixa(x.Id, x.LojaId))
-            .SingleOrDefaultAsync(cancellationToken);
-    }
-
-    private sealed record VinculoEquipeCaixa(int EquipeId, int? LojaId);
 }
