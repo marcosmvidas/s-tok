@@ -255,6 +255,10 @@ namespace s_tok.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("MotivoRetiradaFechamento")
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("PontoVendaId")
                         .HasColumnType("INTEGER");
 
@@ -273,6 +277,10 @@ namespace s_tok.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("SaldoRemanescenteGaveta")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("ValorAbertura")
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
@@ -286,6 +294,10 @@ namespace s_tok.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("ValorFundoEntregue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("ValorRetiradoFechamento")
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 

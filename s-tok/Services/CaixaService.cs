@@ -390,7 +390,7 @@ public sealed class CaixaService
             return ResultadoOperacao<int>.Falhou(
                 "A sessão de caixa não pertence ao operador autenticado.");
 
-        var saldoDisponivel = CalcularSaldo(sessao);
+        var saldoDisponivel = CalculadoraSaldoCaixa.Calcular(sessao);
         var validacao = _regraMovimentacao.Validar(
             sessao, tipo, valor, motivo, saldoDisponivel, possuiPermissaoDeAjuste);
 
