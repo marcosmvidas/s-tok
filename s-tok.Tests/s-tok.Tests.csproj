@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\\s-tok\\s-tok.csproj" />
+    <ProjectReference Include="../s-tok/s-tok.csproj" />
   </ItemGroup>
 
 </Project>
