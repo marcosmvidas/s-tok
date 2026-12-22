@@ -189,7 +189,7 @@ public sealed class CaixaService
                 valorFundoEntregue, 2, MidpointRounding.AwayFromZero),
             ValorFundoConferido = decimal.Round(
                 valorFundoConferido, 2, MidpointRounding.AwayFromZero),
-            ResponsavelEntregaIdentityUserId = responsavelEntrega.Id,
+            ResponsavelEntregaIdentityUserId = responsavelEntregaIdentityUserId,
             FundoEntregueEm = agora,
             MotivoDivergenciaAbertura = string.IsNullOrWhiteSpace(motivoDivergencia)
                 ? null
