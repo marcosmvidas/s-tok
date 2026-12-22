@@ -53,6 +53,7 @@ builder.Services.AddScoped<RegraMovimentacaoCaixa>();
 builder.Services.AddScoped<RegraAberturaFechamentoCaixa>();
 builder.Services.AddScoped<CaixaConsultaService>();
 builder.Services.AddScoped<CaixaAutorizacaoService>();
+builder.Services.AddScoped<RegraFinalizacaoVenda>();
 builder.Services.AddScoped<CaixaService>();
 
 builder.Services.AddHttpClient<ICepService, CepService>(client =>
