@@ -5,6 +5,7 @@ using s_tok.Models;
 using s_tok.Services;
 using s_tok.Services.Autorizacao;
 using s_tok.Rules.Caixa;
+using s_tok.Rules.Vendas;
 
 var builder = WebApplication.CreateBuilder(args);
 
