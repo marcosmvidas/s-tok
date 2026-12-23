@@ -271,6 +271,7 @@ namespace s_tok.Models
             b.Entity<VendaItem>(e =>
             {
                 e.Property(x => x.Quantidade).HasPrecision(18, 3);
+                e.Property(x => x.FatorConversaoAplicado).HasPrecision(18, 3);
                 e.HasOne(x => x.Venda).WithMany(v => v.Itens)
                  .HasForeignKey(x => x.VendaId).OnDelete(DeleteBehavior.Cascade);
             });
