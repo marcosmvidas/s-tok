@@ -1113,6 +1113,10 @@ namespace s_tok.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("FatorConversaoAplicado")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("PrecoUnitario")
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
