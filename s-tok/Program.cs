@@ -4,6 +4,7 @@ using s_tok.Data;
 using s_tok.Models;
 using s_tok.Services;
 using s_tok.Services.Autorizacao;
+using s_tok.Services.Vendas;
 using s_tok.Rules.Caixa;
 using s_tok.Rules.Vendas;
 
@@ -55,6 +56,7 @@ builder.Services.AddScoped<RegraAberturaFechamentoCaixa>();
 builder.Services.AddScoped<CaixaConsultaService>();
 builder.Services.AddScoped<CaixaAutorizacaoService>();
 builder.Services.AddScoped<RegraFinalizacaoVenda>();
+builder.Services.AddScoped<VendaService>();
 builder.Services.AddScoped<CaixaService>();
 
 builder.Services.AddHttpClient<ICepService, CepService>(client =>
