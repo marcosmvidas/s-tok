@@ -46,9 +46,15 @@ public sealed class VendaService
             return ResultadoOperacao<int>.Falhou(
                 "Adicione pelo menos um produto à venda.");
 
-        if (solicitacao.Pagamentos is null || solicitacao.Pagamentos.Count == 0)
+        if (solicitacao.Itens.Count > 100 || solicitacao.Itens.Any(x => x is null))
             return ResultadoOperacao<int>.Falhou(
-                "Informe pelo menos uma forma de pagamento.");
+                "A venda contém uma quantidade inválida de itens.");
+
+        if (solicitacao.Pagamentos is null || solicitacao.Pagamentos.Count == 0
+            || solicitacao.Pagamentos.Count > 10
+            || solicitacao.Pagamentos.Any(x => x is null))
+            return ResultadoOperacao<int>.Falhou(
+                "Informe formas de pagamento válidas.");
 
         var perfil = await _autorizacao.ObterPerfilAsync(identityUserId);
         if (perfil is null || !perfil.EhOperador)
@@ -127,6 +133,7 @@ public sealed class VendaService
             var estoquesPorProduto = estoques.ToDictionary(x => x.ProdutoId);
             var itensVenda = new List<VendaItem>(solicitacao.Itens.Count);
             var movimentosEstoque = new List<MovimentacaoEstoque>(solicitacao.Itens.Count);
+            var quantidadesBaixa = new Dictionary<int, decimal>();
             decimal subtotal = 0m;
 
             foreach (var itemSolicitado in solicitacao.Itens)
@@ -205,7 +212,8 @@ public sealed class VendaService
                     return ResultadoOperacao<int>.Falhou(
                         "O total da venda ultrapassa o limite permitido.");
 
-                estoque.Quantidade -= quantidadeBase;
+                quantidadesBaixa[produto.Id] = checked(
+                    quantidadesBaixa.GetValueOrDefault(produto.Id) + quantidadeBase);
 
                 itensVenda.Add(new VendaItem
                 {
@@ -245,6 +253,9 @@ public sealed class VendaService
             if (ultimoNumero == int.MaxValue)
                 return ResultadoOperacao<int>.Falhou(
                     "A numeração de vendas desta loja atingiu o limite permitido.");
+
+            foreach (var (produtoId, quantidadeBaixa) in quantidadesBaixa)
+                estoquesPorProduto[produtoId].Quantidade -= quantidadeBaixa;
 
             var agora = DateTime.UtcNow;
             var venda = new Venda
