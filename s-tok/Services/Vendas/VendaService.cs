@@ -42,6 +42,10 @@ public sealed class VendaService
             return ResultadoOperacao<int>.Falhou(
                 "Não foi possível identificar o operador responsável pela venda.");
 
+        if (solicitacao?.ChaveIdempotencia == Guid.Empty)
+            return ResultadoOperacao<int>.Falhou(
+                "A chave de identificação da venda é inválida.");
+
         if (solicitacao?.Itens is null || solicitacao.Itens.Count == 0)
             return ResultadoOperacao<int>.Falhou(
                 "Adicione pelo menos um produto à venda.");
@@ -81,6 +85,28 @@ public sealed class VendaService
 
         try
         {
+            // Uma repetição da mesma solicitação retorna a venda já registrada.
+            // A consulta ocorre antes da sessão aberta para permitir uma resposta
+            // idempotente mesmo que o caixa tenha sido fechado após a primeira gravação.
+            var vendaExistente = await _context.Vendas
+                .AsNoTracking()
+                .Include(x => x.Itens)
+                .Include(x => x.Pagamentos)
+                .SingleOrDefaultAsync(x =>
+                    x.LojaId == vinculo.LojaId.Value
+                    && x.ChaveIdempotencia == solicitacao.ChaveIdempotencia,
+                    cancellationToken);
+
+            if (vendaExistente is not null)
+            {
+                if (vendaExistente.EquipeId != vinculo.EquipeId
+                    || !SolicitacaoCorresponde(vendaExistente, solicitacao))
+                    return ResultadoOperacao<int>.Falhou(
+                        "A chave informada já foi utilizada em outra solicitação de venda.");
+
+                return ResultadoOperacao<int>.Concluida(vendaExistente.Id);
+            }
+
             var sessao = await _context.CaixaSessoes
                 .SingleOrDefaultAsync(x =>
                     x.EquipeId == vinculo.EquipeId
@@ -274,6 +300,7 @@ public sealed class VendaService
             var venda = new Venda
             {
                 Numero = ultimoNumero + 1,
+                ChaveIdempotencia = solicitacao.ChaveIdempotencia,
                 LojaId = vinculo.LojaId.Value,
                 CaixaSessaoId = sessao.Id,
                 EquipeId = vinculo.EquipeId,
@@ -333,5 +360,33 @@ public sealed class VendaService
             return ResultadoOperacao<int>.Falhou(
                 "Não foi possível registrar a venda. A operação foi cancelada; atualize os dados e tente novamente.");
         }
+    }
+
+    private static bool SolicitacaoCorresponde(
+        Venda venda,
+        FinalizarVendaRequest solicitacao)
+    {
+        var itensExistentes = venda.Itens
+            .OrderBy(x => x.ProdutoId)
+            .ThenBy(x => x.ProdutoItemId)
+            .Select(x => (x.ProdutoId, x.ProdutoItemId, x.Quantidade));
+
+        var itensSolicitados = solicitacao.Itens
+            .OrderBy(x => x.ProdutoId)
+            .ThenBy(x => x.ProdutoItemId)
+            .Select(x => (x.ProdutoId, x.ProdutoItemId, x.Quantidade));
+
+        var pagamentosExistentes = venda.Pagamentos
+            .OrderBy(x => x.Forma)
+            .ThenBy(x => x.Valor)
+            .Select(x => (x.Forma, x.Valor));
+
+        var pagamentosSolicitados = solicitacao.Pagamentos
+            .OrderBy(x => x.Forma)
+            .ThenBy(x => x.Valor)
+            .Select(x => (x.Forma, x.Valor));
+
+        return itensExistentes.SequenceEqual(itensSolicitados)
+            && pagamentosExistentes.SequenceEqual(pagamentosSolicitados);
     }
 }
