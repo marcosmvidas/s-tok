@@ -67,6 +67,7 @@ public sealed class VendaServiceTests
 
         var resultado = await fixture.Servico.FinalizarAsync(
             new FinalizarVendaRequest(
+                Guid.NewGuid(),
                 [new ItemVendaSolicitado(fixture.ProdutoId, fixture.ProdutoItemId, 3m)],
                 [new PagamentoVendaSolicitado(FormaPagamento.Dinheiro, 135m)]),
             fixture.IdentityUserId);
@@ -180,6 +181,7 @@ public sealed class VendaServiceTests
 
         var resultado = await fixture.Servico.FinalizarAsync(
             new FinalizarVendaRequest(
+                Guid.NewGuid(),
                 [new ItemVendaSolicitado(fixture.ProdutoId, fixture.ProdutoItemId, 1m)],
                 [new PagamentoVendaSolicitado(FormaPagamento.Dinheiro, 45m)]),
             fixture.IdentityUserId);
