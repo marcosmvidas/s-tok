@@ -265,6 +265,7 @@ namespace s_tok.Models
             b.Entity<Venda>(e =>
             {
                 e.HasIndex(x => new { x.LojaId, x.Numero }).IsUnique();
+                e.HasIndex(x => new { x.LojaId, x.ChaveIdempotencia }).IsUnique();
                 e.HasIndex(x => x.DataHora);
             });
 
