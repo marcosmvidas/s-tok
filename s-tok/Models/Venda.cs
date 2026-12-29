@@ -6,6 +6,7 @@ namespace s_tok.Models
     {
         public int Id { get; set; }
         public int Numero { get; set; }                  // sequencial por loja
+        public Guid? ChaveIdempotencia { get; set; }      // nula apenas em vendas históricas
 
         public int LojaId { get; set; }
         public Loja Loja { get; set; } = null!;
