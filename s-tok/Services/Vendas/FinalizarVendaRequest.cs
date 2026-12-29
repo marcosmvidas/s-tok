@@ -7,6 +7,7 @@ namespace s_tok.Services.Vendas;
 /// Preços, totais, estoque, loja e sessão de caixa são sempre obtidos no servidor.
 /// </summary>
 public sealed record FinalizarVendaRequest(
+    Guid ChaveIdempotencia,
     IReadOnlyCollection<ItemVendaSolicitado> Itens,
     IReadOnlyCollection<PagamentoVendaSolicitado> Pagamentos);
 
