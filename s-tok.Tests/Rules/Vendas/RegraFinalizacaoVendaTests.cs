@@ -147,6 +147,7 @@ public sealed class RegraFinalizacaoVendaTests
 
     private static FinalizarVendaRequest CriarSolicitacao() =>
         new(
+            Guid.NewGuid(),
             [new ItemVendaSolicitado(1, null, 1m)],
             [new PagamentoVendaSolicitado(FormaPagamento.Dinheiro, 25m)]);
 }
