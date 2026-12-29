@@ -80,6 +80,39 @@ public sealed class VendaServiceTests
     }
 
     [Fact]
+    public async Task FinalizarAsync_DuasFormasDoMesmoProduto_DeveValidarEstoqueAcumulado()
+    {
+        await using var fixture = await VendaServiceFixture.CriarAsync();
+
+        var outraForma = new ProdutoItem
+        {
+            ProdutoId = fixture.ProdutoId,
+            Descricao = "Unidade",
+            FatorConversao = 1m,
+            PrecoVenda = 10m,
+            Ativo = true
+        };
+        fixture.Context.ProdutoItens.Add(outraForma);
+        await fixture.Context.SaveChangesAsync();
+
+        var resultado = await fixture.Servico.FinalizarAsync(
+            new FinalizarVendaRequest(
+                [
+                    new ItemVendaSolicitado(fixture.ProdutoId, fixture.ProdutoItemId, 2m),
+                    new ItemVendaSolicitado(fixture.ProdutoId, outraForma.Id, 1m)
+                ],
+                [new PagamentoVendaSolicitado(FormaPagamento.Dinheiro, 100m)]),
+            fixture.IdentityUserId);
+
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("Estoque insuficiente", resultado.Erro);
+        Assert.Empty(await fixture.Context.Vendas.ToListAsync());
+        Assert.Empty(await fixture.Context.MovimentacoesEstoque.ToListAsync());
+        Assert.Empty(await fixture.Context.MovimentacoesCaixa.ToListAsync());
+        Assert.Equal(10m, (await fixture.Context.Estoques.SingleAsync()).Quantidade);
+    }
+
+    [Fact]
     public async Task FinalizarAsync_SessaoFechada_DeveRejeitarVenda()
     {
         await using var fixture = await VendaServiceFixture.CriarAsync();
