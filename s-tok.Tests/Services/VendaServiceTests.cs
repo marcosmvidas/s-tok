@@ -22,6 +22,7 @@ public sealed class VendaServiceTests
 
         var resultado = await fixture.Servico.FinalizarAsync(
             new FinalizarVendaRequest(
+                Guid.NewGuid(),
                 [new ItemVendaSolicitado(fixture.ProdutoId, fixture.ProdutoItemId, 2m)],
                 [
                     new PagamentoVendaSolicitado(FormaPagamento.Dinheiro, 40m),
@@ -97,6 +98,7 @@ public sealed class VendaServiceTests
 
         var resultado = await fixture.Servico.FinalizarAsync(
             new FinalizarVendaRequest(
+                Guid.NewGuid(),
                 [
                     new ItemVendaSolicitado(fixture.ProdutoId, fixture.ProdutoItemId, 2m),
                     new ItemVendaSolicitado(fixture.ProdutoId, outraForma.Id, 1m)
@@ -110,6 +112,62 @@ public sealed class VendaServiceTests
         Assert.Empty(await fixture.Context.MovimentacoesEstoque.ToListAsync());
         Assert.Empty(await fixture.Context.MovimentacoesCaixa.ToListAsync());
         Assert.Equal(10m, (await fixture.Context.Estoques.SingleAsync()).Quantidade);
+    }
+
+
+    [Fact]
+    public async Task FinalizarAsync_MesmaChaveESolicitacao_DeveRetornarVendaExistenteSemDuplicarLancamentos()
+    {
+        await using var fixture = await VendaServiceFixture.CriarAsync();
+        var chave = Guid.NewGuid();
+        var solicitacao = new FinalizarVendaRequest(
+            chave,
+            [new ItemVendaSolicitado(fixture.ProdutoId, fixture.ProdutoItemId, 2m)],
+            [
+                new PagamentoVendaSolicitado(FormaPagamento.Dinheiro, 40m),
+                new PagamentoVendaSolicitado(FormaPagamento.Pix, 50m)
+            ]);
+
+        var primeira = await fixture.Servico.FinalizarAsync(
+            solicitacao, fixture.IdentityUserId);
+        var segunda = await fixture.Servico.FinalizarAsync(
+            solicitacao, fixture.IdentityUserId);
+
+        Assert.True(primeira.Sucesso);
+        Assert.True(segunda.Sucesso);
+        Assert.Equal(primeira.Dados, segunda.Dados);
+        Assert.Single(await fixture.Context.Vendas.ToListAsync());
+        Assert.Single(await fixture.Context.MovimentacoesEstoque.ToListAsync());
+        Assert.Single(await fixture.Context.MovimentacoesCaixa.ToListAsync());
+        Assert.Equal(0m, (await fixture.Context.Estoques.SingleAsync()).Quantidade);
+    }
+
+    [Fact]
+    public async Task FinalizarAsync_MesmaChaveComConteudoDiferente_DeveRejeitarSemDuplicarVenda()
+    {
+        await using var fixture = await VendaServiceFixture.CriarAsync();
+        var chave = Guid.NewGuid();
+
+        var primeira = await fixture.Servico.FinalizarAsync(
+            new FinalizarVendaRequest(
+                chave,
+                [new ItemVendaSolicitado(fixture.ProdutoId, fixture.ProdutoItemId, 1m)],
+                [new PagamentoVendaSolicitado(FormaPagamento.Dinheiro, 45m)]),
+            fixture.IdentityUserId);
+
+        var segunda = await fixture.Servico.FinalizarAsync(
+            new FinalizarVendaRequest(
+                chave,
+                [new ItemVendaSolicitado(fixture.ProdutoId, fixture.ProdutoItemId, 2m)],
+                [new PagamentoVendaSolicitado(FormaPagamento.Dinheiro, 90m)]),
+            fixture.IdentityUserId);
+
+        Assert.True(primeira.Sucesso);
+        Assert.False(segunda.Sucesso);
+        Assert.Contains("chave informada já foi utilizada", segunda.Erro);
+        Assert.Single(await fixture.Context.Vendas.ToListAsync());
+        Assert.Single(await fixture.Context.MovimentacoesEstoque.ToListAsync());
+        Assert.Single(await fixture.Context.MovimentacoesCaixa.ToListAsync());
     }
 
     [Fact]
