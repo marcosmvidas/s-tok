@@ -239,6 +239,19 @@ public sealed class VendaService
                 });
             }
 
+            // A validação individual acima não basta quando o mesmo produto aparece
+            // em formas de venda diferentes. O estoque é compartilhado na unidade base.
+            foreach (var (produtoId, quantidadeBaixa) in quantidadesBaixa)
+            {
+                var estoque = estoquesPorProduto[produtoId];
+                if (estoque.Quantidade < quantidadeBaixa)
+                {
+                    var produto = produtosPorId[produtoId];
+                    return ResultadoOperacao<int>.Falhou(
+                        $"Estoque insuficiente para '{produto.Nome}'. Disponível: {estoque.Quantidade:0.###} {produto.UnidadeBase}.");
+                }
+            }
+
             var validacao = _regraFinalizacao.Validar(solicitacao, subtotal);
             if (!validacao.Permitido)
                 return ResultadoOperacao<int>.Falhou(
