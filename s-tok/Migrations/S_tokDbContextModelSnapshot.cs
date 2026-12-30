@@ -752,7 +752,7 @@ namespace s_tok.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int?>("CaixaSessaoId")
+                    b.Property<int>("CaixaSessaoId")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("DataHora")
@@ -1057,6 +1057,9 @@ namespace s_tok.Migrations
                     b.Property<int?>("CaixaSessaoId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("ChaveIdempotencia")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("ClienteId")
                         .HasColumnType("INTEGER");
 
@@ -1096,6 +1099,9 @@ namespace s_tok.Migrations
                     b.HasIndex("DataHora");
 
                     b.HasIndex("EquipeId");
+
+                    b.HasIndex("LojaId", "ChaveIdempotencia")
+                        .IsUnique();
 
                     b.HasIndex("LojaId", "Numero")
                         .IsUnique();
